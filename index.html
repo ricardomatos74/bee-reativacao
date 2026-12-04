@@ -574,7 +574,7 @@ $('#cpAviso').onclick=async()=>{try{await navigator.clipboard.writeText(aviso())
  opts($('#fEtapa'),'Todas as etapas',ETAPAS.map(x=>[x,x]));opts($('#fCat'),'Categoria',[...new Set(ALL.map(r=>r.cat))].filter(Boolean).sort().map(x=>[x,x]));opts($('#fCid'),'Cidade',[['Teresina','Teresina'],['Timon','Timon']]);
  opts($('#pfE'),'Todas as etapas',PET.map(x=>[x,x]));opts($('#pfO'),'Todas as origens',['Visita do Ítalo','Google (ScaleX)','Indicação','Planilha','Outro'].map(x=>[x,x]));
  render();
- iniciar();
+ setTimeout(iniciar,0);
 })();
 
 /* ---------- Supabase ---------- */
