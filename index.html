@@ -45,7 +45,8 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
  <h1>Reativação Bee</h1><span class="mut">Use o mesmo e-mail e senha da extensão da Bee.</span>
  <input id="lEmail" type="email" placeholder="E-mail" autocomplete="username" required>
  <input id="lSenha" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" required minlength="6">
- <div class="row"><button class="btn pri" id="lEntrar">Entrar</button></div>
+ <div class="row"><button class="btn pri" id="lEntrar">Entrar</button><button class="btn" type="button" id="lEsq">Esqueci a senha</button></div>
+ <div id="lNova" hidden style="display:grid;gap:8px"><input id="lSenha2" type="password" placeholder="Nova senha (mínimo 6 caracteres)" autocomplete="new-password" minlength="6"><button class="btn pri" type="button" id="lSalvar">Salvar nova senha e entrar</button></div>
  <span id="lMsg" class="mut" role="status"></span>
 </form></div>
 <header class="top"><div class="wrap">
@@ -597,7 +598,8 @@ async function carregar(){$('#status').textContent='Carregando a base…';
  CUR={ref:REF,cols:BCOLS,rows:E.map(e=>BCOLS.map(c=>v(e,c)))};
  CRM={};C.forEach(x=>CRM[x.id]=x.doc);PROS={};P.forEach(x=>PROS[x.id]=x.doc);
  build();const fc=$('#fCat').value;opts($('#fCat'),'Categoria',[...new Set(ALL.map(r=>r.cat))].filter(Boolean).sort().map(x=>[x,x]));$('#fCat').value=fc;render()}
-async function entrouComo(sess){const email=sess.user.email;const{data}=await sb.from('bee_equipe').select('nome').ilike('email',email).maybeSingle();
+async function entrouComo(sess){try{return await entrar(sess)}catch(e){console.error(e);$('#login').hidden=false;$('#lMsg').textContent='Entrou, mas não consegui carregar os dados: '+(e?.message||e)}}
+async function entrar(sess){const email=sess.user.email;const{data}=await sb.from('bee_equipe').select('nome').ilike('email',email).maybeSingle();
  if(!data){$('#login').hidden=false;$('#lMsg').textContent='Este e-mail não está liberado. Peça ao Ricardo para incluir você na equipe.';await sb.auth.signOut();return}
  nomeEu=data.nome;uid=data.nome;$('#login').hidden=true;$('#sair').hidden=false;$('#upl').hidden=false;
  await carregar();
@@ -606,11 +608,20 @@ async function entrouComo(sess){const email=sess.user.email;const{data}=await sb
  addEventListener('focus',()=>{if(Date.now()-(window._ult||0)>300000){window._ult=Date.now();carregar().catch(()=>{})}})}
 async function iniciar(){
  if(!window.supabase||!window.BEE_CONFIG?.url){$('#status').textContent='Configuração do banco ausente (config.js)';return}
- sb=supabase.createClient(BEE_CONFIG.url,BEE_CONFIG.key);
+ sb=supabase.createClient(BEE_CONFIG.url,BEE_CONFIG.key,{auth:{lock:async(n,t,fn)=>await fn(),persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>{$('#login').hidden=false;$('#lNova').hidden=false;$('#lMsg').textContent='Digite a nova senha. Ela vale também para a extensão.'},0)});
+ if(/type=recovery/.test(location.hash))return;
  const{data:{session}}=await sb.auth.getSession();if(session)return entrouComo(session);$('#login').hidden=false}
-$('#lfrm').addEventListener('submit',async e=>{e.preventDefault();$('#lMsg').textContent='Entrando…';
- const{data,error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lSenha').value});
+const comPrazo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('prazo')),ms))]);
+$('#lfrm').addEventListener('submit',async e=>{e.preventDefault();$('#lMsg').textContent='Entrando…';let data,error;
+ try{({data,error}=await comPrazo(sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lSenha').value}),15000))}catch{ $('#lMsg').textContent='O servidor não respondeu. Confira a internet e tente de novo.';return}
  if(error){$('#lMsg').textContent='E-mail ou senha incorretos. É a mesma senha da extensão; se esqueceu, fale com o Ricardo.';return}entrouComo(data.session)});
+$('#lEsq').onclick=async()=>{const email=$('#lEmail').value.trim();if(!email){$('#lMsg').textContent='Digite seu e-mail acima e clique de novo em "Esqueci a senha".';return}
+ const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+ $('#lMsg').textContent=error?'Não consegui enviar: '+error.message:'Enviamos um link para '+email+'. Abra o e-mail neste aparelho e crie a nova senha.'};
+$('#lSalvar').onclick=async()=>{const pw=$('#lSenha2').value;if(pw.length<6){$('#lMsg').textContent='A senha precisa de 6 caracteres ou mais.';return}
+ const{error}=await sb.auth.updateUser({password:pw});if(error){$('#lMsg').textContent='Não deu: '+error.message;return}
+ history.replaceState(null,'',location.pathname);$('#lNova').hidden=true;const{data:{session}}=await sb.auth.getSession();if(session)entrouComo(session)};
 $('#sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
 }
 </script></body></html>
