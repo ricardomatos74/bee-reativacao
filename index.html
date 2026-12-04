@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reativação Bee Teresina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sala de operação comercial — direta, números primeiro, o que fazer hoje.
+   IDEA: um quadro de vendas de colmeia — cada empresa é um favo que volta a encher.
+   PICTURE: o funil de reativação por onda, grande, logo abaixo do título.
+   COLOUR+TYPE: amarelo mel da Bee em faixa cheia, tinta quase preta, vermelho para atraso; Archivo + Inter.
+   LAYOUT: faixa de título amarela, abas, conteúdo até 1240px. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#141310);--card:light-dark(#fff,#1d1c18);--ink:light-dark(#17160f,#f3f0e6);--mut:light-dark(#6b675a,#a7a292);--line:light-dark(#e6e2d6,#34322b);--mel:#ffcc1a;--mel2:light-dark(#fff3c4,#3a3112);--red:#d9442b;--grn:light-dark(#1f8a4c,#4cc283);--blu:light-dark(#2459c9,#7ea5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Archivo,Inter,sans-serif;letter-spacing:-.01em}
+h2{font-size:22px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,14px)}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.sm{min-height:34px;padding:5px 10px;font-size:13px}
+.mut{color:var(--mut)}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--mel);color:#17160f;padding:22px 0 0}
+.top h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.top p{margin:0 0 14px;max-width:70ch}
+.tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:8px}
+.tabs a{flex:none;padding:12px 16px;color:#17160f;text-decoration:none;font-weight:700;border-radius:10px 10px 0 0}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.top .btn{background:#17160f;color:#ffcc1a;border-color:#17160f}
+#status{font-size:13px}
+</style>
+<style>
+#login{position:fixed;inset:0;background:var(--mel);z-index:20;display:grid;place-items:center;padding:16px}
+#login form{background:var(--card);color:var(--ink);border-radius:16px;padding:24px;width:min(400px,100%);display:grid;gap:12px;box-shadow:0 20px 60px #0003}
+#login h1{margin:0;font-size:26px}#login input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:16px;background:var(--bg);color:var(--ink)}
+#login .row{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<div id="login" hidden><form id="lfrm">
+ <h1>Reativação Bee</h1><span class="mut">Use o mesmo e-mail e senha da extensão da Bee.</span>
+ <input id="lEmail" type="email" placeholder="E-mail" autocomplete="username" required>
+ <input id="lSenha" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" required minlength="6">
+ <div class="row"><button class="btn pri" id="lEntrar">Entrar</button></div>
+ <span id="lMsg" class="mut" role="status"></span>
+</form></div>
+<header class="top"><div class="wrap">
+ <div class="tbar"><div>
+  <h1 id="ttl">Reativação de empresas — Bee Teresina</h1>
+  <p id="sub">Base do Power BI, sem Pague Menos, Drogasil (RD Saúde) e Drogaria Globo, que são negociadas pela franqueadora.</p>
+ </div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+  <label class="btn" id="upl" hidden>Atualizar base (.xlsx)<input type="file" id="file" accept=".xlsx,.xls" hidden></label>
+  <span id="status">Carregando…</span><button class="btn sm" id="sair" hidden>Sair</button>
+ </div></div>
+ <nav class="tabs" id="tabs">
+  <a href="#painel">Painel</a><a href="#fila">Fila do dia</a><a href="#base">Base completa</a><a href="#agenda">Agenda</a><a href="#prospeccao">Prospecção</a><a href="#visitas">Visitas</a><a href="#cobertura">Entregadores</a><a href="#roteiros">Roteiros</a>
+ </nav>
+</div></header>
+
+<style>
+main{padding:22px 0 60px}
+.view{display:none}.view.on{display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .big{font-size:clamp(26px,3.4vw,34px);font-weight:800;line-height:1.1}
+.kpi small{display:block;color:var(--mut);font-size:13px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--mut);font-weight:600}
+.funil .row{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:7px 0}
+.bar{height:26px;background:var(--mel2);border-radius:6px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:8px}.leg b{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.meta{margin:10px 0}.meta .bar{height:12px}.meta div:first-child{display:flex;justify-content:space-between;font-size:13.5px}
+.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:600px){.funil .row{grid-template-columns:96px minmax(0,1fr) 48px;font-size:13px}}
+</style>
+<main class="wrap">
+<section class="view" id="v-painel">
+ <div class="kpis" id="kpis"></div>
+ <div class="grid2">
+  <div class="card funil"><h2>Funil por onda</h2><p class="mut" style="margin-top:-6px">Onde cada grupo está na régua de reativação. "Voltou" é detectado sozinho quando a base nova mostra chamadas novas.</p><div id="funil"></div>
+   <div class="leg"><span><b style="background:#c9c3ad"></b>Na fila</span><span><b style="background:var(--blu)"></b>Em contato</span><span><b style="background:var(--mel)"></b>Negociando/teste</span><span><b style="background:var(--grn)"></b>Voltou a chamar</span><span><b style="background:var(--red)"></b>Perdida</span></div></div>
+  <div class="card"><h2>Metas dos 60 dias</h2><div id="metas"></div>
+   <h3 style="margin-top:18px">Contatos por dia (14 dias)</h3><div class="fig" style="min-height:150px"><svg id="gContatos"></svg></div></div>
+ </div>
+ <div class="grid2">
+  <div class="card"><h2>Empresas chamando (≤ 7 dias) a cada base</h2><div class="fig"><svg id="gAtivas"></svg></div><p class="mut" style="font-size:13px" id="gAtivasNota"></p></div>
+  <div class="card"><h2>Por que pararam</h2><p class="mut" style="margin-top:-6px">Motivos registrados nas conversas. É isso que a operação precisa corrigir.</p><div id="motivos"></div></div>
+ </div>
+ <div class="card"><h2>Resumo por segmento</h2><div class="scroll"><table id="tSeg"></table></div></div>
+ <div class="card"><h2>Quem mais voltou a chamar</h2><div class="scroll"><table id="tVoltou"></table></div></div>
+</section>
+
+<style>
+.qhead{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:10px}
+.lst{display:grid;gap:10px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.it h3{margin:0;font-size:16px}.it .meta2{font-size:13px;color:var(--mut)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--mel2);margin-right:4px;white-space:nowrap}
+.tag.r{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}.tag.g{background:color-mix(in srgb,var(--grn) 18%,transparent);color:var(--grn)}
+.tag.A{background:#17160f;color:var(--mel)}
+a.wa{color:inherit}
+@media(max-width:600px){.it{grid-template-columns:minmax(0,1fr)}.acts{justify-content:flex-start}}
+</style>
+<section class="view" id="v-fila">
+ <div class="qhead"><div><h2 style="margin:0">Fila do dia</h2><span class="mut">Retornos vencidos primeiro, depois as empresas da onda escolhida por potencial.</span></div>
+  <label>Onda <select id="ondaSel" class="btn"></select></label></div>
+ <h3>Retornos marcados para hoje ou atrasados <span id="nRet" class="mut"></span></h3><div class="lst" id="lRet"></div>
+ <h3 style="margin-top:22px">Próximas da onda <span id="nProx" class="mut"></span></h3><div class="lst" id="lProx"></div>
+</section>
+
+<style>
+.filt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.filt select,.filt input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 10px;font-size:15px}
+.filt input{flex:1 1 220px}
+#tBase tr{cursor:pointer}#tBase tbody tr:hover{background:var(--mel2)}
+.pg{display:flex;gap:8px;align-items:center;margin-top:10px}
+</style>
+<section class="view" id="v-base">
+ <div class="filt">
+  <input id="q" type="search" placeholder="Buscar empresa, bairro, telefone ou ID">
+  <select id="fSeg"></select><select id="fTier"></select><select id="fEtapa"></select><select id="fCat"></select><select id="fCid"></select>
+ </div>
+ <div class="qhead"><span id="nBase" class="mut"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="expCsv">Baixar lista para o ScaleX (.csv)</button><button class="btn sm" id="cpCsv">Copiar lista</button></span></div>
+ <div class="scroll"><table id="tBase" class="stack"></table></div>
+ <div class="pg"><button class="btn sm" id="pPrev">Anterior</button><span id="pInfo" class="mut"></span><button class="btn sm" id="pNext">Próxima</button></div>
+</section>
+
+<style>
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:140px}
+.day.hj{border:2px solid var(--ink)}.day h4{margin:0 0 6px;font:700 14px Archivo,sans-serif}
+.ev{border-left:4px solid var(--mel);background:var(--mel2);border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:13px;cursor:pointer}
+.ev.R{border-color:var(--blu)}.ev.L{border-color:#c9c3ad}.ev b{display:block}
+@media(max-width:900px){.week{grid-template-columns:minmax(0,1fr)}.day{min-height:0}}
+</style>
+<section class="view" id="v-agenda">
+ <div class="qhead"><div><h2 style="margin:0">Agenda do Ítalo</h2><span class="mut">Visitas, reuniões e ligações marcadas. Clique num compromisso para registrar a devolutiva.</span></div>
+  <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="wPrev">Semana anterior</button><button class="btn sm" id="wHoje">Esta semana</button><button class="btn sm" id="wNext">Próxima</button><button class="btn sm" id="icsBtn">Baixar para o celular (.ics)</button></span></div>
+ <div id="agAtr"></div>
+ <div class="week" id="week"></div>
+ <div class="card" style="margin-top:16px"><div class="qhead"><div><h2 style="margin:0">Sugestão de visitas para a semana</h2><span class="mut">Empresas sem resposta ou marcadas para visita, agrupadas por bairro, de segunda a sexta às 14h, 14h40, 15h20 e 16h.</span></div><button class="btn pri" id="sugBtn">Montar sugestão</button></div><div id="sug"></div></div>
+ <div class="card"><h2>Medidas em aberto</h2><p class="mut" style="margin-top:-6px">Saem das devolutivas. Quem resolver marca como feito.</p><div id="acoes"></div></div>
+</section>
+
+<section class="view" id="v-prospeccao">
+ <div class="qhead"><div><h2 style="margin:0">Prospecção de empresas novas</h2><span class="mut">Empresas que ainda não estão na base da Bee: achadas na rua pelo Ítalo, na busca do Google pelo ScaleX ou por indicação. Meta: 10 novas por dia.</span></div>
+  <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="pNovo">Nova empresa</button><button class="btn" id="pImp">Importar lista do ScaleX/Google</button></span></div>
+ <div class="kpis" id="pKpis"></div>
+ <div class="card funil"><h2>Funil da prospecção</h2><div id="pFunil"></div></div>
+ <div class="card" id="impBox" hidden><h3>Importar lista</h3><p class="mut" style="margin-top:-4px">Cole a lista exportada da busca do Google (no ScaleX ou planilha), com cabeçalho. Colunas reconhecidas: nome, telefone, endereço, bairro, categoria. Quem já está na base da Bee ou já foi prospectado é ignorado.</p>
+  <textarea id="impTxt" rows="7" style="width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;font-size:14px" placeholder="nome;telefone;endereço;bairro;categoria"></textarea>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><label>Origem <select id="impOrig" class="btn"><option>Google (ScaleX)</option><option>Planilha</option><option>Indicação</option></select></label><button class="btn pri" id="impGo">Conferir e importar</button><span id="impInfo" class="mut"></span></div></div>
+ <div class="filt" style="margin-top:6px"><input id="pq" type="search" placeholder="Buscar prospect"><select id="pfE"></select><select id="pfO"></select></div>
+ <div class="lst" id="pLst"></div>
+</section>
+
+<dialog id="pdlg"><form method="dialog" id="pfrm">
+ <div class="dh"><h2 id="pdT">Nova empresa</h2><div style="font-size:13.5px">Prospecção</div></div>
+ <div class="db">
+  <div class="f2"><label>Nome da empresa<input id="pNome" required></label><label>Telefone / WhatsApp<input id="pTel" inputmode="tel"></label>
+   <label>Categoria<input id="pCat" placeholder="Restaurante, farmácia, loja…"></label><label>Bairro<input id="pBai"></label></div>
+  <label>Endereço<input id="pEnd"></label>
+  <div class="f2"><label>Origem<select id="pOri"><option>Visita do Ítalo</option><option>Google (ScaleX)</option><option>Indicação</option><option>Planilha</option><option>Outro</option></select></label><label>Etapa<select id="pEt"></select></label>
+   <label>Quem decide<input id="pDec" placeholder="Nome e cargo"></label><label>Como entrega hoje<select id="pConc"></select></label></div>
+  <div><div class="mut" style="font-size:13px;margin-bottom:4px">Resultado deste contato</div><div class="chips" id="pRes"></div></div>
+  <div class="f2"><label>Agenda: tipo<select id="pAgT"><option>Visita presencial</option><option>Reunião</option><option>Ligação marcada</option></select></label><label>Dia<input type="date" id="pAgD"></label><label>Hora<input type="time" id="pAgH"></label><label>ID na Bee (depois de cadastrada)<input id="pBee" inputmode="numeric"></label></div>
+  <label>Anotação<textarea id="pNota" rows="3"></textarea></label>
+  <div class="hist" id="pHist"></div>
+ </div>
+ <div class="dfoot"><button class="btn" value="cancel" formnovalidate>Fechar</button><button class="btn pri" id="pSalvar" value="default">Salvar</button></div>
+</form></dialog>
+
+<section class="view" id="v-visitas">
+ <h2>Rota de visitas do Ítalo</h2>
+ <p class="mut" style="max-width:75ch;margin-top:-4px">Entra aqui quem foi marcado "Mandar para visita", quem não respondeu a 3 tentativas e as empresas de potencial A ou B sem telefone válido. Agrupado por bairro para montar a rota do dia.</p>
+ <div class="qhead"><span id="nVis" class="mut"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><select id="visBairro" class="btn"></select><button class="btn pri" id="cpRota">Copiar rota do bairro</button></span></div>
+ <div id="vis"></div>
+</section>
+
+<section class="view" id="v-cobertura">
+ <h2>Entregadores para as lojas que estão voltando</h2>
+ <p class="mut" style="max-width:75ch;margin-top:-4px">Loja que volta e sofre cancelamento por falta de motoboy vai embora de novo. Aqui ficam as lojas em teste ou que voltaram, agrupadas por bairro, para a Maria e a Gigi posicionarem o Bee Turbo antes da primeira chamada.</p>
+ <div class="qhead"><span id="nCob" class="mut"></span><button class="btn pri" id="cpAviso">Copiar aviso para o grupo Bee Turbo</button></div>
+ <div id="cob"></div>
+</section>
+
+<style>.rot{white-space:pre-wrap;background:var(--mel2);border-radius:10px;padding:12px 14px;font-size:14.5px}</style>
+<section class="view" id="v-roteiros"><h2>Roteiros por segmento</h2><p class="mut" style="margin-top:-4px">O botão WhatsApp de cada empresa já abre a conversa com o texto do segmento dela e o nome da loja.</p><div id="rots"></div></section>
+</main>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,96vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0007}
+.dh{background:var(--mel);color:#17160f;padding:16px 18px}.dh h2{margin:0;font-size:20px}
+.db{padding:16px 18px;display:grid;gap:12px;max-height:70vh;overflow:auto}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.f2{grid-template-columns:1fr}}
+.db label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.db select,.db input,.db textarea{min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;font-size:16px;color:var(--ink)}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.ficha{background:var(--mel2);border-radius:10px;padding:10px 12px;font-size:14px}.ficha .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px 12px;margin:6px 0 8px}.ficha .nums b{display:block;font:800 18px Archivo,sans-serif}.ficha ul{margin:4px 0 0;padding-left:18px}.ficha li{margin:3px 0}
+.hist{font-size:13.5px;border-left:3px solid var(--mel);padding-left:10px;display:grid;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:36px;border-radius:99px;border:1px solid var(--line);background:var(--bg);padding:4px 12px;cursor:pointer;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:9}
+</style>
+<dialog id="dlg"><form method="dialog" id="frm">
+ <div class="dh"><h2 id="dNome"></h2><div id="dInfo" style="font-size:13.5px"></div></div>
+ <div class="db">
+  <div id="dDados" style="font-size:14px"></div>
+  <div><div class="mut" style="font-size:13px;margin-bottom:4px">Resultado deste contato</div><div class="chips" id="dRes"></div></div>
+  <div class="f2">
+   <label>Etapa<select id="dEtapa"></select></label>
+   <label>Próximo contato<input type="date" id="dProx"></label>
+   <label>Por que parou<select id="dMot"></select></label>
+   <label>Usa hoje no lugar da Bee<select id="dConc"></select></label>
+  </div>
+  <div><div class="mut" style="font-size:13px;margin-bottom:4px">Agenda (visita, reunião ou ligação marcada)</div><div class="f2">
+   <label>Tipo<select id="dAgTipo"><option>Visita presencial</option><option>Reunião</option><option>Ligação marcada</option></select></label>
+   <label>Com quem<input id="dAgCom" placeholder="Nome e cargo de quem decide"></label>
+   <label>Dia<input type="date" id="dAgData"></label>
+   <label>Hora<input type="time" id="dAgHora"></label></div></div>
+  <div><div class="mut" style="font-size:13px;margin-bottom:4px">Medidas que a equipe precisa tomar</div><div class="chips" id="dAcoes"></div><div id="dAcoesAbertas" class="mut" style="font-size:13px;margin-top:4px"></div></div>
+  <label>Endereço para visita<input id="dEnd" placeholder="Rua, número, ponto de referência"></label>
+  <label>Anotação<textarea id="dNota" rows="3" placeholder="O que foi combinado, horário de pico, quem decide…"></textarea></label>
+  <div><div class="mut" style="font-size:13px;margin-bottom:4px">Histórico</div><div class="hist" id="dHist"></div></div>
+ </div>
+ <div class="dfoot"><button class="btn" value="cancel" formnovalidate>Fechar</button><button class="btn pri" id="dSalvar" value="default">Salvar contato</button></div>
+</form></dialog>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const BIG=['PAGUE MENOS','RD SAUDE','DROGARIA GLOBO'];
+const SEGS=[['esf','Esfriando (8–30 dias)'],['rec','Parou recente (31–90)'],['par','Parada (91–365)'],['dor','Dormente (+1 ano)'],['nun','Cadastrada, nunca chamou'],['cad','Cadastro parado'],['atv','Chamando (≤7 dias)'],['nao','Não abordar (bloqueio/inadimplência)'],['big','Grande conta (franqueadora)']];
+const SEGN=Object.fromEntries(SEGS);
+const ONDAS=[['1','Onda 1 — Esfriando + Parou recente',r=>r.s0==='esf'||r.s0==='rec'],['2','Onda 2 — Paradas (91–365 dias)',r=>r.s0==='par'],['3','Onda 3 — Dormentes A e B',r=>r.s0==='dor'&&(r.t==='A'||r.t==='B')],['4','Onda 4 — Nunca chamou',r=>r.s0==='nun'],['5','Onda 5 — Dormentes C e D',r=>r.s0==='dor'&&(r.t==='C'||r.t==='D')],['6','Onda 6 — Cadastros parados',r=>r.s0==='cad'],['P','Proteção — chamando hoje, top potencial',r=>r.s==='atv']];
+const ETAPAS=['Na fila','Tentativa','Visita','Em contato','Condição enviada','Teste combinado','Reativada','Recorrente','Perdida'];
+const RES=['Não atendeu','Número errado','Mandar para visita','Agendou reunião ou visita','Visitei — vai voltar a chamar','Visitei — quer condição','Visitei — sem interesse','Não encontrei o responsável','Atendeu — sem interesse','Atendeu — vai pensar','Interessado','Combinou teste','Voltou a chamar','Fechou a loja'];
+const RES_ETAPA={'Mandar para visita':'Visita','Agendou reunião ou visita':'Visita','Visitei — vai voltar a chamar':'Teste combinado','Visitei — quer condição':'Condição enviada','Visitei — sem interesse':'Perdida','Não encontrei o responsável':'Visita','Não atendeu':'Tentativa','Número errado':'Tentativa','Atendeu — sem interesse':'Em contato','Atendeu — vai pensar':'Em contato','Interessado':'Condição enviada','Combinou teste':'Teste combinado','Voltou a chamar':'Reativada','Fechou a loja':'Perdida'};
+const DONE_RES=['Visitei — vai voltar a chamar','Visitei — quer condição','Visitei — sem interesse','Combinou teste','Voltou a chamar','Fechou a loja','Atendeu — sem interesse'];
+const ACOES=[['Avisar Bee Turbo do bairro','Suporte'],['Ricardo ligar para o dono','Ricardo'],['Resolver problema com entregador','Suporte'],['Enviar condição ou proposta','Ítalo'],['Revisar cobrança ou financeiro','Maria'],['Atualizar cadastro na Bee','Suporte'],['Acompanhar a primeira entrega','Suporte']];
+const MOT=['','Cancelamento / falta de entregador','Demora na coleta','Problema com entregador','Preço / taxa','Pouca demanda / sazonal','Contratou motoboy próprio','Foi para outro app','Fechou ou mudou de dono','Não lembrava da Bee','Outro'];
+const CONC=['','Motoboy próprio','iFood / app de food','Outro app de entrega','Loja não entrega mais','Nenhum','Outro'];
+const ROT={
+esf:`Oi, tudo bem? Aqui é o Ítalo, da Bee Delivery Teresina. Vi que a {emp} deu uma pausa nas entregas com a gente nos últimos dias e quis entender se aconteceu alguma coisa: atraso, cancelamento, algum entregador? Se teve, quero resolver pessoalmente. Posso te ligar rapidinho hoje?`,
+rec:`Oi, tudo bem? Aqui é o Ítalo, da Bee Delivery Teresina. Faz algumas semanas que a {emp} não chama a Bee e eu queria saber o que pesou. Mudamos bastante a operação: agora temos um time de entregadores dedicado (Bee Turbo) e acompanhamento das entregas em tempo real. Quer fazer um teste essa semana comigo acompanhando?`,
+par:`Oi, tudo bem? Aqui é o Ítalo, da Bee Delivery Teresina. A {emp} já fez muitas entregas com a gente e faz uns meses que parou. Quero te convidar para voltar com acompanhamento direto comigo: eu vejo as primeiras entregas em tempo real e qualquer problema você fala direto no meu WhatsApp. Qual o melhor dia para testar?`,
+dor:`Oi, tudo bem? Aqui é o Ítalo, da Bee Delivery Teresina. A {emp} já foi cliente da Bee e muita coisa mudou de lá pra cá: mais entregadores, time exclusivo e acompanhamento em tempo real. Vocês ainda fazem entregas? Se fizer sentido, deixo tudo pronto para você voltar a chamar hoje mesmo.`,
+nun:`Oi, tudo bem? Aqui é o Ítalo, da Bee Delivery Teresina. O cadastro da {emp} está ativo, mas vocês ainda não fizeram a primeira entrega. Posso te ajudar a fazer a primeira agora? Te mostro em 5 minutos como chamar e acompanho a entrega com você.`,
+cad:`Oi, tudo bem? Aqui é o Ítalo, da Bee Delivery Teresina. O cadastro da {emp} ficou parado no meio do caminho. Falta pouco para liberar: posso te ajudar a terminar agora para vocês já poderem chamar entregador?`,
+atv:`Oi, tudo bem? Aqui é o Ítalo, da Bee Delivery Teresina. Passando para agradecer a parceria da {emp} e saber como estão as entregas. Tem algum horário ou região em que vocês sentem falta de entregador? Quero reforçar a equipe para vocês.`};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n||0).toLocaleString('pt-BR');
+const pct=(a,b)=>b?Math.round(100*a/b)+'%':'—';
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dParse=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};
+const dd=(a,b)=>Math.round((dParse(a)-dParse(b))/864e5);
+const brD=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(2,4):'—';
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)};
+
+let B0=null,CUR=null,REF0='',REF='',ALL=[],BY={},CRM={},SNAPS={},db=null,user=null,uid=null,assets=null,downloads=null,canWrite=true,cfgAsset=null;
+
+function segOf(r,ref){
+ if(BIG.includes(r.rede))return 'big';
+ if(r.status==='Inadimplente'||r.status==='Bloqueado')return 'nao';
+ if(r.cham>0&&r.ult){const d=dd(ref,r.ult);return d<=7?'atv':d<=30?'esf':d<=90?'rec':d<=365?'par':'dor'}
+ return (r.status==='Ativo'||r.status==='Aguardando Treinamento')?'nun':'cad';
+}
+function rows(b){const c=b.cols;return b.rows.map(a=>{const o={};c.forEach((k,i)=>o[k]=a[i]);return o})}
+function build(){
+ const r0=Object.fromEntries(rows(B0).map(r=>[r.id,r]));
+ ALL=rows(CUR).map(r=>{
+  const o=r0[r.id]||{cham:0,ult:'',status:r.status,rede:r.rede};
+  r.s=segOf(r,REF);r.s0=r0[r.id]?segOf(o,REF0):'nun';
+  r.dias=r.ult?dd(REF,r.ult):null;
+  const meses=r.prim&&r.ult?Math.max(1,dd(r.ult,r.prim)/30.4):1;
+  r.mm=r.cham?r.cham/meses:0;
+  r.t=r.mm>=150?'A':r.mm>=40?'B':r.mm>=10?'C':'D';
+  r.cham0=o.cham||0;r.delta=Math.max(0,r.cham-r.cham0);
+  r.voltou=['esf','rec','par','dor','nun','cad'].includes(r.s0)&&r.delta>0;
+  const w={esf:1,rec:.9,par:.7,dor:.35,nun:.2,cad:.1,atv:.5}[r.s0]||0;
+  r.score=w*(r.mm+3)-(r.dias&&r.s0==='dor'?r.dias/2000:0);
+  return r});
+ BY=Object.fromEntries(ALL.map(r=>[r.id,r]));
+}
+function etapa(r){const c=CRM[r.id];if(r.voltou){return c&&c.etapa==='Recorrente'?'Recorrente':(r.delta>=10?'Recorrente':'Reativada')}return c?.etapa||'Na fila'}
+function grupo(e){return e==='Na fila'?0:(e==='Tentativa'||e==='Visita'||e==='Em contato')?1:(e==='Condição enviada'||e==='Teste combinado')?2:(e==='Reativada'||e==='Recorrente')?3:4}
+const COLS=['#c9c3ad','var(--blu)','var(--mel)','var(--grn)','var(--red)'];
+function telWa(t){const d=String(t||'').replace(/\D/g,'');if(d.length===10||d.length===11)return '55'+d;if(d.startsWith('55')&&(d.length===12||d.length===13))return d;return ''}
+function telFmt(t){const d=String(t||'').replace(/\D/g,'');return d.length>=10?'('+d.slice(0,2)+') '+d.slice(2,-4)+'-'+d.slice(-4):d}
+function msg(r){return (ROT[r.s0]||ROT.dor).replace('{emp}',r.emp)}
+function allHist(){const h=[];for(const[id,c]of Object.entries(CRM))for(const x of(c.hist||[]))h.push({...x,id});return h}
+
+/* ---------- Painel ---------- */
+function painel(){
+ const ok=ALL.filter(r=>r.s0!=='big'&&r.s0!=='nao');
+ const at0=rows(B0).filter(r=>segOf(r,REF0)==='atv').length,at=ALL.filter(r=>r.s==='atv').length;
+ const volt=ok.filter(r=>r.voltou),voltCom=volt.filter(r=>CRM[r.id]?.hist?.length);
+ const H=allHist(),hj=hoje(),sem=H.filter(x=>dd(hj,x.t.slice(0,10))<7);
+ const neg=ok.filter(r=>grupo(etapa(r))===2).length;
+ const venc=ok.filter(r=>{const c=CRM[r.id];return c?.prox&&c.prox<=hj&&grupo(etapa(r))<3}).length;
+ const k=[[fmt(at),'empresas chamando hoje',`eram ${fmt(at0)} em ${brD(REF0)}`],[fmt(volt.length),'voltaram a chamar',`${fmt(voltCom.length)} depois de contato do comercial`],[fmt(volt.reduce((a,r)=>a+r.delta,0)),'chamadas novas das que voltaram',`desde a base de ${brD(REF0)}`],[fmt(sem.length),'contatos nos últimos 7 dias',`${fmt(H.filter(x=>x.t.slice(0,10)===hj).length)} hoje · ${fmt(H.length)} no total`],[fmt(neg),'negociando ou em teste',`${fmt(venc)} retornos vencidos`]];
+ $('#kpis').innerHTML=k.map(x=>`<div class="kpi"><div class="big">${x[0]}</div><b>${esc(x[1])}</b><small>${esc(x[2])}</small></div>`).join('');
+ $('#funil').innerHTML=ONDAS.filter(o=>o[0]!=='P').map(o=>{const g=[0,0,0,0,0];const l=ok.filter(o[2]);l.forEach(r=>g[grupo(etapa(r))]++);const n=l.length||1;
+  return `<div class="row"><span style="font-size:13.5px"><b>Onda ${o[0]}</b> <span class="mut">${esc(o[1].split('— ')[1])}</span></span><div class="bar" title="${g.map((v,i)=>['Na fila','Em contato','Negociando','Voltou','Perdida'][i]+': '+v).join(' · ')}">${g.map((v,i)=>v?`<i style="width:${100*v/n}%;background:${COLS[i]}"></i>`:'').join('')}</div><span class="num"><b>${fmt(g[3])}</b>/${fmt(l.length)}</span></div>`}).join('');
+ const metas=[['Empresas que voltaram a chamar',volt.length,90],['Empresas chamando (≤7 dias)',at,250],['Contatos na semana',sem.length,200],['Onda 1 contatada (todas)',ok.filter(r=>ONDAS[0][2](r)&&grupo(etapa(r))>0).length,ok.filter(ONDAS[0][2]).length]];
+ $('#metas').innerHTML=metas.map(m=>`<div class="meta"><div><span>${esc(m[0])}</span><b class="num">${fmt(m[1])} / ${fmt(m[2])}</b></div><div class="bar"><i style="width:${Math.min(100,100*m[1]/(m[2]||1))}%;background:${m[1]>=m[2]?'var(--grn)':'var(--ink)'}"></i></div></div>`).join('');
+ const mc={};ok.forEach(r=>{const m=CRM[r.id]?.motivo;if(m)mc[m]=(mc[m]||0)+1});const mm=Object.entries(mc).sort((a,b)=>b[1]-a[1]);const mx=mm[0]?.[1]||1;
+ $('#motivos').innerHTML=mm.length?mm.map(([m,v])=>`<div class="meta"><div><span>${esc(m)}</span><b class="num">${v}</b></div><div class="bar"><i style="width:${100*v/mx}%;background:var(--red)"></i></div></div>`).join(''):'<p class="mut">Ainda sem motivos registrados. Cada conversa do Ítalo alimenta este quadro.</p>';
+ const sk=['esf','rec','par','dor','nun','cad','atv'];
+ $('#tSeg').innerHTML='<thead><tr><th>Segmento (na base inicial)</th><th class="num">Empresas</th><th class="num">Potencial A/B</th><th class="num">Contatadas</th><th class="num">Negociando</th><th class="num">Voltaram</th><th class="num">% volta</th></tr></thead><tbody>'+sk.map(s=>{const l=ok.filter(r=>r.s0===s);const c=l.filter(r=>grupo(etapa(r))>0).length,n=l.filter(r=>grupo(etapa(r))===2).length,v=l.filter(r=>r.voltou).length;return `<tr><td>${esc(SEGN[s])}</td><td class="num">${fmt(l.length)}</td><td class="num">${fmt(l.filter(r=>r.t==='A'||r.t==='B').length)}</td><td class="num">${fmt(c)}</td><td class="num">${fmt(n)}</td><td class="num">${fmt(v)}</td><td class="num">${pct(v,l.length)}</td></tr>`}).join('')+'</tbody>';
+ const tv=volt.sort((a,b)=>b.delta-a.delta).slice(0,15);
+ $('#tVoltou').innerHTML=tv.length?'<thead><tr><th>Empresa</th><th>Bairro</th><th>Estava</th><th class="num">Chamadas novas</th><th>Com contato?</th></tr></thead><tbody>'+tv.map(r=>`<tr data-id="${r.id}"><td>${esc(r.emp)}</td><td>${esc(r.bairro)}</td><td>${esc(SEGN[r.s0])}</td><td class="num">${fmt(r.delta)}</td><td>${CRM[r.id]?.hist?.length?'Sim':'Voltou sozinha'}</td></tr>`).join('')+'</tbody>':'<tbody><tr><td class="mut">Aparece aqui quando a primeira base nova for enviada (botão "Atualizar base").</td></tr></tbody>';
+ drawContatos(H);drawAtivas(at0,at);
+}
+function drawContatos(H){const s=$('#gContatos');const draw=()=>{const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;const days=[];const t=new Date();for(let i=13;i>=0;i--){const d=new Date(t);d.setDate(t.getDate()-i);days.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}
+ const v=days.map(d=>H.filter(x=>x.t.slice(0,10)===d).length);const mx=Math.max(40,...v);const bw=W/14;
+ s.innerHTML=`<line x1="0" x2="${W}" y1="${Hh-20-(Hh-34)*40/mx}" y2="${Hh-20-(Hh-34)*40/mx}" stroke="var(--red)" stroke-dasharray="4 4"/><text x="${W-4}" y="${Hh-24-(Hh-34)*40/mx}" text-anchor="end" font-size="11" fill="var(--red)">meta 40/dia</text>`+v.map((x,i)=>{const h=(Hh-34)*x/mx;return `<rect x="${i*bw+3}" y="${Hh-20-h}" width="${bw-6}" height="${h}" rx="3" fill="var(--ink)"/>${x?`<text x="${i*bw+bw/2}" y="${Hh-24-h}" text-anchor="middle" font-size="11" fill="var(--ink)">${x}</text>`:''}${W>420||i%2===0?`<text x="${i*bw+bw/2}" y="${Hh-5}" text-anchor="middle" font-size="10.5" fill="var(--mut)">${days[i].slice(8)}</text>`:''}`}).join('')};
+ s._d=draw;draw();if(!s._ro){s._ro=new ResizeObserver(()=>s._d());s._ro.observe(s)}}
+function drawAtivas(at0,at){const s=$('#gAtivas');const pts=[[REF0,at0],...Object.values(SNAPS).filter(x=>x.ref!==REF0).map(x=>[x.ref,x.atv])].sort((a,b)=>a[0]<b[0]?-1:1);
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const mx=Math.max(260,...pts.map(p=>p[1]));const x=i=>pts.length<2?W/2:40+i*(W-70)/(pts.length-1),y=v=>H-26-(H-50)*v/mx;
+ const gy=[0,Math.round(mx/2),mx].map(v=>`<line x1="34" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="30" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`).join('');
+ s.innerHTML=gy+`<line x1="34" x2="${W}" y1="${y(250)}" y2="${y(250)}" stroke="var(--grn)" stroke-dasharray="5 4"/><text x="${W-4}" y="${y(250)-5}" text-anchor="end" font-size="11" fill="var(--grn)">meta 250</text><polyline fill="none" stroke="var(--ink)" stroke-width="3" points="${pts.map((p,i)=>x(i)+','+y(p[1])).join(' ')}"/>`+pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p[1])}" r="5" fill="var(--mel)" stroke="var(--ink)" stroke-width="2"/><text x="${x(i)}" y="${y(p[1])-11}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${p[1]}</text><text x="${x(i)}" y="${H-7}" text-anchor="middle" font-size="11" fill="var(--mut)">${brD(p[0])}</text>`).join('')};
+ s._d=draw;draw();if(!s._ro){s._ro=new ResizeObserver(()=>s._d());s._ro.observe(s)}
+ $('#gAtivasNota').textContent=pts.length<2?'Cada vez que uma base nova do Power BI for enviada, entra um ponto novo aqui.':`Base atual: ${brD(REF)}.`}
+
+/* ---------- Fila ---------- */
+function card(r){const c=CRM[r.id]||{};const e=etapa(r);const wa=telWa(r.tel1)||telWa(r.tel2);
+ return `<div class="it"><div><h3>${esc(r.emp)} <span class="tag ${r.t==='A'?'A':''}">Potencial ${r.t}</span>${c.prox&&c.prox<hoje()?'<span class="tag r">Atrasado</span>':''}</h3>
+ <div class="meta2">${esc(SEGN[r.s0])} · ${r.dias!=null?fmt(r.dias)+' dias sem chamar · ':''}${r.cham?fmt(r.mm)+' chamadas/mês quando ativa · ':''}${esc(r.cat)} · ${esc(r.bairro||'sem bairro')}${r.cidade==='Timon'?' (Timon)':''}</div>
+ <div class="meta2">Etapa: <b>${esc(e)}</b>${c.prox?' · retorno '+brD(c.prox):''}${c.nota?' · '+esc(c.nota.slice(0,90)):''}</div></div>
+ <div class="acts">${wa?`<a class="btn sm" href="https://wa.me/${wa}?text=${encodeURIComponent(msg(r))}" target="_blank" rel="noopener">WhatsApp</a>`:''}<span class="btn sm" style="cursor:text">${esc(telFmt(r.tel1)||'sem telefone')}</span><button class="btn sm pri" data-id="${r.id}">Registrar</button></div></div>`}
+function fila(){const hj=hoje();
+ const ret=ALL.filter(r=>{const c=CRM[r.id];return c?.prox&&c.prox<=hj&&grupo(etapa(r))<3&&r.s0!=='big'}).sort((a,b)=>CRM[a.id].prox<CRM[b.id].prox?-1:1);
+ $('#nRet').textContent='('+ret.length+')';$('#lRet').innerHTML=ret.map(card).join('')||'<p class="mut">Nenhum retorno pendente.</p>';
+ const o=ONDAS.find(x=>x[0]===$('#ondaSel').value)||ONDAS[0];
+ const l=ALL.filter(r=>r.s0!=='big'&&r.s0!=='nao'&&o[2](r)&&(o[0]==='P'?true:etapa(r)==='Na fila')).sort((a,b)=>o[0]==='P'?b.mm-a.mm:b.score-a.score);
+ $('#nProx').textContent=`(${fmt(l.length)} sem contato · mostrando 40)`;$('#lProx').innerHTML=l.slice(0,40).map(card).join('')||'<p class="mut">Onda concluída. Escolha a próxima.</p>';
+}
+
+/* ---------- Base ---------- */
+let page=0,FILT=[];
+function opts(sel,label,arr){sel.innerHTML=`<option value="">${label}</option>`+arr.map(a=>`<option value="${esc(a[0])}">${esc(a[1])}</option>`).join('')}
+function filtra(){const q=$('#q').value.trim().toLowerCase(),s=$('#fSeg').value,t=$('#fTier').value,e=$('#fEtapa').value,c=$('#fCat').value,ci=$('#fCid').value;
+ FILT=ALL.filter(r=>(!s?r.s0!=='big':r.s0===s)&&(!t||r.t===t)&&(!e||etapa(r)===e)&&(!c||r.cat===c)&&(!ci||r.cidade===ci)&&(!q||(r.emp+' '+r.bairro+' '+r.tel1+' '+r.id).toLowerCase().includes(q))).sort((a,b)=>b.score-a.score);page=0;base()}
+function base(){const n=FILT.length,pp=60,p=FILT.slice(page*pp,page*pp+pp);
+ $('#nBase').textContent=fmt(n)+' empresas';$('#pInfo').textContent=n?`${page*pp+1}–${Math.min(n,page*pp+pp)} de ${fmt(n)}`:'';
+ $('#tBase').innerHTML='<thead><tr><th>Empresa</th><th>Segmento</th><th>Pot.</th><th class="num">Dias parada</th><th class="num">Cham./mês</th><th class="num">Total cham.</th><th>Bairro</th><th>Etapa</th><th>Telefone</th></tr></thead><tbody>'+p.map(r=>`<tr data-id="${r.id}"><td><b>${esc(r.emp)}</b><br><span class="mut" style="font-size:12.5px">${esc(r.cat)} · ID ${r.id}</span></td><td>${esc(SEGN[r.s0])}</td><td>${r.t}</td><td class="num">${r.dias!=null?fmt(r.dias):'—'}</td><td class="num">${r.cham?fmt(r.mm):'—'}</td><td class="num">${fmt(r.cham)}</td><td>${esc(r.bairro)}</td><td>${esc(etapa(r))}</td><td class="num">${esc(telFmt(r.tel1))}</td></tr>`).join('')+'</tbody>'}
+function csv(){const h=['id','empresa','telefone_whatsapp','telefone2','email','segmento','potencial','dias_sem_chamar','chamadas_mes','bairro','cidade','categoria','etapa','mensagem'];
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ return [h.join(';')].concat(FILT.map(r=>[r.id,r.emp,telWa(r.tel1),telWa(r.tel2),r.email,SEGN[r.s0],r.t,r.dias??'',Math.round(r.mm),r.bairro,r.cidade,r.cat,etapa(r),msg(r)].map(q).join(';'))).join('\n')}
+
+/* ---------- Cobertura ---------- */
+function cobList(){return ALL.filter(r=>r.s0!=='big'&&(r.voltou||['Teste combinado','Reativada','Recorrente'].includes(etapa(r))))}
+function cobertura(){const l=cobList();const g={};l.forEach(r=>{(g[r.bairro||'SEM BAIRRO']??=[]).push(r)});
+ const ks=Object.keys(g).sort((a,b)=>g[b].length-g[a].length);$('#nCob').textContent=`${fmt(l.length)} lojas em ${ks.length} bairros`;
+ $('#cob').innerHTML=ks.map(b=>`<div class="card"><h3>${esc(b)} <span class="mut">· ${g[b].length} loja(s)</span></h3><table><tbody>${g[b].map(r=>{const c=CRM[r.id]||{};const av=c.cob==='avisado';return `<tr><td><b>${esc(r.emp)}</b><br><span class="mut" style="font-size:12.5px">${esc(etapa(r))}${c.nota?' · '+esc(c.nota.slice(0,80)):''}</span></td><td class="num">${r.delta?fmt(r.delta)+' cham. novas':''}</td><td style="text-align:right">${av?'<span class="tag g">Entregadores avisados</span>':`<button class="btn sm" data-cob="${r.id}">Marcar avisado</button>`}</td></tr>`}).join('')}</tbody></table></div>`).join('')||'<p class="mut">Quando o Ítalo combinar um teste ou uma loja voltar a chamar, ela aparece aqui.</p>'}
+function aviso(){const l=cobList().filter(r=>CRM[r.id]?.cob!=='avisado');const g={};l.forEach(r=>{(g[r.bairro||'Outros']??=[]).push(r.emp)});
+ return '🐝 LOJAS VOLTANDO PRA BEE\nEssas empresas voltaram a chamar (ou vão testar esta semana). Quem roda perto fica online nos horários de pico que a chamada vai cair:\n\n'+Object.entries(g).map(([b,e])=>`📍 ${b}: ${e.join(', ')}`).join('\n')+'\n\nAceitou, coletou rápido e entregou bem = loja fica com a gente e tem corrida todo dia pra vocês. Bora!'}
+
+/* ---------- Prospecção ---------- */
+const PET=['Novo','Contato feito','Visita/reunião marcada','Proposta','Cadastrada na Bee','Primeira chamada','Perdida'];
+const PRES={'Não atendeu':'Novo','Conversou — interessado':'Contato feito','Marcou visita ou reunião':'Visita/reunião marcada','Visitei — quer proposta':'Proposta','Fez o cadastro':'Cadastrada na Bee','Sem interesse':'Perdida','Já usa outro e não quer trocar':'Perdida'};
+let PROS={},pcur=null,pres='';
+const dig=t=>String(t||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
+function pEt(p){if(p.bee&&BY[p.bee]&&BY[p.bee].cham>0)return 'Primeira chamada';return p.etapa||'Novo'}
+function prospeccao(){const L=Object.entries(PROS).map(([id,p])=>({id,...p}));const hj=hoje();
+ const novosH=L.filter(p=>(p.criado||'').slice(0,10)===hj).length,novosS=L.filter(p=>p.criado&&dd(hj,p.criado.slice(0,10))<7).length;
+ const k=[[novosH,'novas hoje','meta 10 por dia'],[novosS,'novas na semana','meta 50'],[L.filter(p=>pEt(p)==='Visita/reunião marcada').length,'visitas ou reuniões marcadas',''],[L.filter(p=>pEt(p)==='Cadastrada na Bee').length,'cadastradas, sem chamar ainda',''],[L.filter(p=>pEt(p)==='Primeira chamada').length,'já chamaram a Bee','detectado pela base']];
+ $('#pKpis').innerHTML=k.map(x=>`<div class="kpi"><div class="big">${fmt(x[0])}</div><b>${esc(x[1])}</b><small>${esc(x[2])}</small></div>`).join('');
+ const mx=Math.max(1,L.length);$('#pFunil').innerHTML=PET.map(e=>{const n=L.filter(p=>pEt(p)===e).length;return `<div class="row"><span style="font-size:13.5px">${esc(e)}</span><div class="bar"><i style="width:${100*n/mx}%;background:${e==='Perdida'?'var(--red)':e==='Primeira chamada'?'var(--grn)':'var(--ink)'}"></i></div><span class="num"><b>${fmt(n)}</b></span></div>`}).join('');
+ const q=$('#pq').value.toLowerCase(),fe=$('#pfE').value,fo=$('#pfO').value;
+ const l=L.filter(p=>(!fe||pEt(p)===fe)&&(!fo||p.origem===fo)&&(!q||(p.nome+' '+p.bairro+' '+p.tel).toLowerCase().includes(q))).sort((a,b)=>(a.ag?.data||'9')<(b.ag?.data||'9')?-1:(b.criado||'')<(a.criado||'')?-1:1);
+ $('#pLst').innerHTML=l.slice(0,80).map(p=>{const wa=telWa(p.tel);return `<div class="it"><div><h3>${esc(p.nome)} <span class="tag">${esc(pEt(p))}</span></h3><div class="meta2">${esc(p.cat||'')} · ${esc(p.bairro||'sem bairro')} · origem: ${esc(p.origem||'')}${p.ag?.data?` · ${esc(p.ag.tipo)} ${brD(p.ag.data)} ${esc(p.ag.hora||'')}`:''}</div>${p.nota?`<div class="meta2">${esc(p.nota.slice(0,100))}</div>`:''}</div>
+  <div class="acts">${wa?`<a class="btn sm" href="https://wa.me/${wa}?text=${encodeURIComponent('Oi, tudo bem? Aqui é o Ítalo, da Bee Delivery Teresina. Vocês fazem entregas na '+p.nome+'? A Bee tem entregador sob demanda: vocês pagam só quando entregam. Posso passar aí para te mostrar em 10 minutos?')}" target="_blank" rel="noopener">WhatsApp</a>`:''}<a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((p.end||p.nome+' '+(p.bairro||''))+' Teresina PI')}" target="_blank" rel="noopener">Mapa</a><button class="btn sm pri" data-pid="${esc(p.id)}">Abrir</button></div></div>`}).join('')||'<p class="mut">Nenhuma empresa em prospecção ainda. Cadastre a primeira ou importe a lista da busca do Google.</p>'}
+function pAbrir(id){pcur=id;pres='';const p=id?PROS[id]:{};$('#pdT').textContent=id?p.nome:'Nova empresa';
+ $('#pNome').value=p.nome||'';$('#pTel').value=p.tel||'';$('#pCat').value=p.cat||'';$('#pBai').value=p.bairro||'';$('#pEnd').value=p.end||'';$('#pOri').value=p.origem||'Visita do Ítalo';
+ $('#pEt').innerHTML=PET.map(x=>`<option${x===(p.etapa||'Novo')?' selected':''}>${esc(x)}</option>`).join('');$('#pDec').value=p.dec||'';
+ $('#pConc').innerHTML=CONC.map(x=>`<option value="${esc(x)}"${x===(p.conc||'')?' selected':''}>${esc(x||'—')}</option>`).join('');
+ $('#pRes').innerHTML=Object.keys(PRES).map(x=>`<button type="button" aria-pressed="false">${esc(x)}</button>`).join('');
+ $('#pAgT').value=p.ag?.tipo||'Visita presencial';$('#pAgD').value=p.ag?.data||'';$('#pAgH').value=p.ag?.hora||'';$('#pBee').value=p.bee||'';$('#pNota').value=p.nota||'';
+ $('#pHist').innerHTML=(p.hist||[]).slice().reverse().map(x=>`<div><b>${esc(new Date(x.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</b> · ${esc(x.r)}${x.n?'<br><span class="mut">'+esc(x.n)+'</span>':''}</div>`).join('');
+ $('#pSalvar').disabled=!db||!canWrite;$('#pdlg').showModal()}
+$('#pRes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pres=b.textContent;[...$('#pRes').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('#pEt').value=PRES[pres]});
+$('#pfrm').addEventListener('submit',async e=>{if(e.submitter?.value!=='default')return;e.preventDefault();if(!db)return;
+ const nome=$('#pNome').value.trim();if(!nome){toast('Coloque o nome da empresa');return}
+ const tel=dig($('#pTel').value);if(!pcur&&tel){const naBase=ALL.find(r=>dig(r.tel1)===tel||dig(r.tel2)===tel);if(naBase){toast('Esse telefone já é da base: '+naBase.emp+'. Abra pela reativação.');return}if(Object.values(PROS).some(p=>dig(p.tel)===tel)){toast('Esse telefone já está na prospecção');return}}
+ const old=pcur?PROS[pcur]:{};const agD=$('#pAgD').value;let et=$('#pEt').value;const ag=agD?{data:agD,hora:$('#pAgH').value||'',tipo:$('#pAgT').value,com:$('#pDec').value.trim()}:null;
+ if(ag&&(et==='Novo'||et==='Contato feito'))et='Visita/reunião marcada';
+ const n=$('#pNota').value.trim();
+ const d={nome,tel:$('#pTel').value.trim(),cat:$('#pCat').value.trim(),bairro:$('#pBai').value.trim().toUpperCase(),end:$('#pEnd').value.trim(),origem:$('#pOri').value,etapa:et,dec:$('#pDec').value.trim(),conc:$('#pConc').value,ag,bee:Number($('#pBee').value)||null,nota:n,criado:old.criado||new Date().toISOString(),por:old.por||uid||'',
+  hist:[...(old.hist||[]),{t:new Date().toISOString(),u:uid||'',r:pres||(pcur?'Atualização':'Cadastrada na prospecção'),n:(n!==old.nota?n:'')+(ag?` [${ag.tipo} ${brD(ag.data)} ${ag.hora}]`:'')}].slice(-40)};
+ $('#pSalvar').disabled=true;
+ try{const ref=pcur?db.doc('prospects/'+pcur):db.collection('prospects').doc();await ref.set(d);PROS[ref.id]=d;$('#pdlg').close();toast('Salvo');render()}catch(err){toast(err?.code==='quota_exceeded'?'Banco cheio: avise o Ricardo':'Não salvou, tente de novo');$('#pSalvar').disabled=false}});
+function parseLista(t){const ls=t.trim().split(/\r?\n/).filter(Boolean);if(ls.length<2)return [];const sep=ls[0].includes(';')?';':ls[0].includes('\t')?'\t':',';
+ const sp=l=>{const o=[];let c='',q=false;for(const ch of l){if(ch==='"'){q=!q;continue}if(ch===sep&&!q){o.push(c.trim());c=''}else c+=ch}o.push(c.trim());return o};
+ const h=sp(ls[0]).map(x=>x.toLowerCase());const ix=k=>h.findIndex(x=>k.some(w=>x.includes(w)));
+ const I={nome:ix(['nome','name','empresa','título','title']),tel:ix(['telefone','phone','whats','celular','contato']),end:ix(['endereço','endereco','address','rua']),bai:ix(['bairro','neighborhood']),cat:ix(['categoria','category','tipo'])};
+ return ls.slice(1).map(sp).map(c=>({nome:c[I.nome]||'',tel:I.tel>=0?c[I.tel]:'',end:I.end>=0?c[I.end]:'',bairro:I.bai>=0?(c[I.bai]||'').toUpperCase():'',cat:I.cat>=0?c[I.cat]:''})).filter(x=>x.nome)}
+$('#pImp').onclick=()=>{$('#impBox').hidden=!$('#impBox').hidden};
+$('#impGo').onclick=async()=>{if(!db)return;const l=parseLista($('#impTxt').value);if(!l.length){toast('Não reconheci a lista. Precisa de cabeçalho com "nome"');return}
+ const telsBase=new Set(ALL.flatMap(r=>[dig(r.tel1),dig(r.tel2)]).filter(Boolean)),telsP=new Set(Object.values(PROS).map(p=>dig(p.tel)).filter(Boolean)),nomes=new Set(ALL.map(r=>r.emp.toLowerCase()));
+ const novos=[],cli=[],dup=[];for(const x of l){const t=dig(x.tel);if((t&&telsBase.has(t))||nomes.has(x.nome.toLowerCase()))cli.push(x);else if(t&&telsP.has(t))dup.push(x);else{novos.push(x);if(t)telsP.add(t)}}
+ $('#impInfo').textContent=`${novos.length} novas · ${cli.length} já são da base Bee (vão para a reativação) · ${dup.length} já estavam na prospecção. Gravando…`;
+ let ok=0;$('#impGo').disabled=true;const o=$('#impOrig').value;
+ for(const x of novos.slice(0,300)){try{await db.collection('prospects').doc().set({...x,origem:o,etapa:'Novo',ag:null,bee:null,nota:'',criado:new Date().toISOString(),por:uid||'',hist:[{t:new Date().toISOString(),u:uid||'',r:'Importada ('+o+')',n:''}]});ok++;if(ok%10===0)$('#impInfo').textContent=`Gravando ${ok} de ${Math.min(300,novos.length)}…`}catch(err){toast(err?.code==='quota_exceeded'?'Banco cheio':'Parou no meio, tente de novo');break}await new Promise(r=>setTimeout(r,200))}
+ $('#impGo').disabled=false;$('#impInfo').textContent=`${ok} empresas novas importadas. ${cli.length} já eram da base. ${novos.length>300?'Limite de 300 por vez: importe o resto depois.':''}`;$('#impTxt').value=''};
+
+/* ---------- Ficha da visita ---------- */
+const MOTRESP={'Cancelamento / falta de entregador':'Mostre o Bee Turbo (time próprio) e prometa avisar os entregadores do bairro antes do teste.','Demora na coleta':'Ofereça acompanhar as primeiras entregas em tempo real, com o WhatsApp direto do Ítalo.','Problema com entregador':'Peça os detalhes, registre e diga que o caso vai ser tratado. Ele fala direto com você.','Preço / taxa':'Compare com o custo real do motoboy próprio: salário, moto, folga, entrega parada. Na Bee paga só quando entrega.','Pouca demanda / sazonal':'Deixe tudo pronto para a próxima data forte do segmento.','Contratou motoboy próprio':'A Bee cobre o pico e a folga do motoboy dele, sem perder pedido.','Foi para outro app':'Proponha uma semana de teste lado a lado: quem entregar melhor fica.','Fechou ou mudou de dono':'Confirme quem é o novo responsável e apresente a Bee do zero.','Não lembrava da Bee':'Mostre como chamar pelo app ali na hora e faça a primeira entrega junto.'};
+const brl=v=>'R$ '+Math.round(v||0).toLocaleString('pt-BR');
+const mesAno=s=>s?['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+s.slice(5,7)-1]+'/'+s.slice(2,4):'';
+function pontos(r){const c=CRM[r.id]||{},P=[],cat=(r.cat||'').toLowerCase(),cp=Math.round((r.canc||0)*100);
+ if(c.motivo&&MOTRESP[c.motivo])P.push(`Ela já disse que parou por "${c.motivo}". ${MOTRESP[c.motivo]}`);
+ if(r.cham&&cp>=20)P.push(`Ela tinha ${cp}% de entregas canceladas. Comece reconhecendo isso antes de oferecer qualquer coisa, e explique o Bee Turbo e o aviso ao time do bairro.`);
+ else if(r.cham>=20&&cp<=10)P.push(`A operação funcionava: só ${cp}% de cancelamento em ${fmt(r.cham)} chamadas. Lembre que deu certo e pergunte o que mudou.`);
+ if(r.s0==='esf'||r.s0==='rec')P.push(`Parou há pouco (${fmt(r.dias)} dias). Pergunte direto o que aconteceu: motoboy próprio, outro app, movimento caiu?`);
+ if(r.s0==='par')P.push(`Ficou fora desde ${mesAno(r.ult)}. Mostre o que mudou de lá pra cá e proponha um teste nesta semana.`);
+ if(r.s0==='dor')P.push(`Está fora há mais de um ano (desde ${mesAno(r.ult)}). Confirme se ainda faz entregas e quem decide hoje.`);
+ if(r.s0==='nun'||r.s0==='cad')P.push('O cadastro existe, mas nunca chamou. Mostre como chamar pelo app ali mesmo e faça a primeira entrega junto.');
+ if(r.t==='A'||r.t==='B')P.push(`Conta de potencial ${r.t} (cerca de ${fmt(r.mm)} chamadas por mês quando ativa). Ofereça acompanhamento direto do Ítalo nas duas primeiras semanas.`);
+ if(/food|restaurante|pizza|hamburg|lanchon|açaí|sorvet|padaria|confeit/.test(cat))P.push('Comida: os picos são de 11h às 14h e de 18h às 22h. Combine o teste num desses horários.');
+ else if(/farm|drog/.test(cat))P.push('Farmácia: pedido pequeno, frequente e urgente. Fale de rapidez na coleta e de entregador fixo no bairro.');
+ else if(/vestu|calç|joia|bijut|cosm|perfum|variedad/.test(cat))P.push('Varejo: fale de entregas para cliente de Instagram e WhatsApp e de troca ou devolução.');
+ if(c.conc)P.push(`Hoje ela entrega por: ${c.conc}. Use isso para mostrar onde a Bee complementa.`);
+ P.push('Saia com um teste marcado (dia e hora) e o nome de quem decide.');return P}
+function ficha(r){const c=CRM[r.id]||{},t=(c.hist||[]).length,cp=Math.round((r.canc||0)*100);
+ const N=[[r.dias!=null?fmt(r.dias)+' dias':'—','sem chamar'+(r.ult?' (última '+brD(r.ult)+')':'')],[r.cham?fmt(r.mm)+'/mês':'—','ritmo quando ativa'],[fmt(r.cham),'chamadas'+(r.prim?' desde '+mesAno(r.prim):'')],[r.cham?cp+'%':'—','canceladas'],[r.valor?brl(r.valor):'—','em fretes com a Bee'],[t?t+'':'0','contatos registrados']];
+ return `<div class="ficha"><b>Ficha da visita — ${esc(r.emp)}</b> <span class="mut">${esc(r.cat)} · ${esc(r.bairro)} · ${esc(SEGN[r.s0])} · potencial ${r.t}</span>
+ <div class="nums">${N.map(n=>`<div><b>${esc(n[0])}</b><span class="mut" style="font-size:12.5px">${esc(n[1])}</span></div>`).join('')}</div>
+ ${c.motivo||c.nota?`<div style="font-size:13.5px">${c.motivo?'<b>Motivo registrado:</b> '+esc(c.motivo)+'. ':''}${c.nota?'<b>Última anotação:</b> '+esc(c.nota):''}</div>`:''}
+ <b style="font-size:13.5px">O que falar</b><ul>${pontos(r).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`}
+function fichaTxt(r){const cp=Math.round((r.canc||0)*100);return `${r.emp} (${r.bairro}) — ${r.dias!=null?r.dias+' dias sem chamar, ':''}${r.cham?Math.round(r.mm)+' cham./mês quando ativa, '+r.cham+' chamadas no total, '+cp+'% canceladas':'nunca chamou'}\nO que falar:\n- ${pontos(r).join('\n- ')}`}
+
+/* ---------- Agenda ---------- */
+let wOff=0,SUG=[];
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function semana(){const d=new Date();const dow=(d.getDay()+6)%7;d.setDate(d.getDate()-dow+7*wOff);return [...Array(7)].map((_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return ymd(x)})}
+function evs(){return Object.entries(CRM).filter(([id,c])=>c.ag&&c.ag.data&&BY[id]).map(([id,c])=>({id:+id,...c.ag,r:BY[id]})).concat(Object.entries(PROS).filter(([id,p])=>p.ag&&p.ag.data&&pEt(p)!=='Perdida').map(([id,p])=>({pid:id,...p.ag,r:{emp:p.nome+' (prospecção)',bairro:p.bairro||'',cidade:'Teresina',tel1:p.tel,s0:'cad'}})))}
+const DN=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+function evHtml(e){return `<div class="ev ${e.tipo==='Reunião'?'R':e.tipo==='Ligação marcada'?'L':''}" ${e.pid?`data-pev="${esc(e.pid)}"`:`data-id="${e.id}"`}><b>${esc(e.hora||'--:--')} · ${esc(e.r.emp)}</b>${esc(e.tipo)} · ${esc(e.r.bairro)}${e.com?' · '+esc(e.com):''}</div>`}
+function agenda(){const ds=semana(),hj=hoje(),E=evs();
+ const atr=E.filter(e=>e.data<hj).sort((a,b)=>a.data<b.data?-1:1);
+ $('#agAtr').innerHTML=atr.length?`<div class="card" style="border-color:var(--red)"><h3 style="color:var(--red)">${atr.length} compromisso(s) atrasado(s) sem devolutiva</h3>${atr.map(e=>`<div class="ev" ${e.pid?`data-pev="${esc(e.pid)}"`:`data-id="${e.id}"`}><b>${brD(e.data)} ${esc(e.hora)} · ${esc(e.r.emp)}</b>${esc(e.tipo)} · ${esc(e.r.bairro)}</div>`).join('')}</div>`:'';
+ $('#week').innerHTML=ds.map((d,i)=>{const l=E.filter(e=>e.data===d).sort((a,b)=>(a.hora||'')<(b.hora||'')?-1:1);const sg=SUG.filter(x=>x.data===d);
+  return `<div class="day${d===hj?' hj':''}"><h4>${DN[i]} ${brD(d).slice(0,5)}</h4>${l.map(evHtml).join('')}${sg.map(x=>`<div class="ev L" style="opacity:.75;border-style:dashed"><b>${x.hora} · ${esc(BY[x.id].emp)}</b>sugestão · ${esc(BY[x.id].bairro)}</div>`).join('')}${!l.length&&!sg.length?'<span class="mut" style="font-size:13px">Livre</span>':''}</div>`}).join('');
+ const ac=[];Object.entries(CRM).forEach(([id,c])=>(c.acoes||[]).forEach((a,i)=>{if(!a.ok&&BY[id])ac.push({id,i,...a})}));
+ $('#acoes').innerHTML=ac.length?'<table class="stack"><thead><tr><th>Medida</th><th>Empresa</th><th>Quem</th><th>Desde</th><th></th></tr></thead><tbody>'+ac.sort((a,b)=>a.t<b.t?-1:1).map(a=>`<tr><td><b>${esc(a.txt)}</b></td><td>${esc(BY[a.id].emp)} <span class="mut">(${esc(BY[a.id].bairro)})</span></td><td>${esc(a.quem)}</td><td>${brD(a.t.slice(0,10))}</td><td style="text-align:right"><button class="btn sm" data-acao="${a.id}|${a.i}">Feito</button></td></tr>`).join('')+'</tbody></table>':'<p class="mut">Nenhuma medida em aberto.</p>';
+ $('#sug').innerHTML=SUG.length?`<p><b>${SUG.length} visitas sugeridas</b> (tracejadas na semana). Nada foi gravado ainda.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn pri" id="sugOk">Confirmar e agendar</button><button class="btn" id="sugNo">Descartar</button></div>`+SUG.map(x=>`<details class="card" style="margin-bottom:8px"><summary style="cursor:pointer;font-weight:600">${DN[semana().indexOf(x.data)]||''} ${brD(x.data).slice(0,5)} ${x.hora} · ${esc(BY[x.id].emp)} <span class="mut">· ${esc(BY[x.id].bairro)} · ${BY[x.id].dias!=null?fmt(BY[x.id].dias)+' dias sem chamar':'nunca chamou'}</span></summary>${ficha(BY[x.id])}</details>`).join(''):'';
+}
+function sugerir(){const ds=semana().slice(0,5).filter(d=>d>=hoje());const E=evs();const ocupado=new Set(E.map(e=>e.data+' '+e.hora));
+ const cand=visList().filter(r=>!CRM[r.id]?.ag);const g={};cand.forEach(r=>{(g[r.bairro||'SEM BAIRRO']??=[]).push(r)});
+ const fila=Object.keys(g).sort((a,b)=>g[b].length-g[a].length);const HR=['14:00','14:40','15:20','16:00'];SUG=[];
+ for(const d of ds){for(const h of HR){if(ocupado.has(d+' '+h))continue;let b=fila.find(k=>g[k].length);if(!b)break;
+  const doDia=SUG.filter(x=>x.data===d).map(x=>BY[x.id].bairro);const mesmo=fila.find(k=>g[k].length&&doDia.includes(k));if(mesmo)b=mesmo;
+  SUG.push({id:g[b].shift().id,data:d,hora:h})}}
+ if(!SUG.length)toast(ds.length?'Sem empresas para sugerir. Elas entram depois de 3 tentativas sem resposta.':'Semana já passou. Vá para a próxima.');agenda()}
+async function confirmar(){if(!db)return;let ok=0;$('#sugOk').disabled=true;
+ for(const x of SUG){const old=CRM[x.id]||{};const ag={data:x.data,hora:x.hora,tipo:'Visita presencial',com:''};
+  const d={...old,etapa:'Visita',ag,prox:x.data,first:old.first||hoje(),hist:[...(old.hist||[]),{t:new Date().toISOString(),u:uid||'',r:'Visita agendada',e:'Visita',n:`[Visita presencial ${brD(x.data)} ${x.hora}]`}].slice(-40)};
+  try{await db.doc('crm/'+x.id).set(d);CRM[x.id]=d;ok++}catch(e){break}await new Promise(r=>setTimeout(r,250))}
+ SUG=[];toast(ok+' visitas agendadas');render()}
+function ics(){const E=evs().filter(e=>e.data>=hoje());const f=s=>String(s||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bee Teresina//Reativacao//PT'];
+ E.forEach(e=>{const st=e.data.replace(/-/g,'')+'T'+(e.hora||'09:00').replace(':','')+'00';const[hh,mm]=(e.hora||'09:00').split(':').map(Number);const en=e.data.replace(/-/g,'')+'T'+String(hh+(mm+30>=60?1:0)).padStart(2,'0')+String((mm+30)%60).padStart(2,'0')+'00';const c=e.pid?PROS[e.pid]:(CRM[e.id]||{});
+  L.push('BEGIN:VEVENT','UID:bee-'+(e.id||e.pid)+'-'+st+'@reativacao','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+st,'DTEND:'+en,'SUMMARY:'+f(e.tipo+' — '+e.r.emp),'LOCATION:'+f(c.end||(e.r.bairro+', '+(e.r.cidade||'Teresina'))),'DESCRIPTION:'+f(e.pid?`Prospecção. Tel ${telFmt(e.r.tel1)}. ${c.nota||''}`:`Tel ${telFmt(e.r.tel1)}\n${fichaTxt(e.r)}\nMapa: ${maps(e.r)}`),'END:VEVENT')});
+ L.push('END:VCALENDAR');return {n:E.length,txt:L.join('\r\n')}}
+
+/* ---------- Visitas ---------- */
+function tentativas(id){return (CRM[id]?.hist||[]).filter(x=>x.r==='Não atendeu'||x.r==='Número errado').length}
+function visList(){return ALL.filter(r=>{if(r.s0==='big'||r.s0==='nao'||r.voltou)return false;const e=etapa(r);if(e==='Visita')return true;if(e==='Tentativa'&&tentativas(r.id)>=3)return true;
+ return ['esf','rec','par'].includes(r.s0)&&(r.t==='A'||r.t==='B')&&!telWa(r.tel1)&&!telWa(r.tel2)&&e==='Na fila'}).sort((a,b)=>b.score-a.score)}
+function maps(r){const q=CRM[r.id]?.end?CRM[r.id].end+', '+(r.cidade||'Teresina'):r.emp+' '+r.bairro+' '+(r.cidade||'Teresina')+' PI';return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
+function visitas(){const l=visList();const g={};l.forEach(r=>{(g[r.bairro||'SEM BAIRRO']??=[]).push(r)});const ks=Object.keys(g).sort((a,b)=>g[b].length-g[a].length);
+ const sel=$('#visBairro'),cur=sel.value;sel.innerHTML='<option value="">Todos os bairros</option>'+ks.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
+ $('#nVis').textContent=`${fmt(l.length)} empresas para visitar em ${ks.length} bairros`;
+ $('#vis').innerHTML=ks.filter(b=>!sel.value||b===sel.value).map(b=>`<div class="card"><h3>${esc(b)} <span class="mut">· ${g[b].length}</span></h3><table class="stack"><tbody>${g[b].map(r=>{const c=CRM[r.id]||{};const why=etapa(r)==='Visita'?'Marcada para visita':tentativas(r.id)>=3?tentativas(r.id)+' tentativas sem resposta':'Sem telefone válido';
+ return `<tr><td><b>${esc(r.emp)}</b> <span class="tag ${r.t==='A'?'A':''}">${r.t}</span><br><span class="mut" style="font-size:12.5px">${esc(why)} · ${r.dias!=null?fmt(r.dias)+' dias parada · ':''}${r.cham?fmt(r.mm)+' cham./mês quando ativa':''}${c.end?' · '+esc(c.end):''}</span></td><td style="text-align:right;white-space:nowrap"><details style="display:inline-block;text-align:left"><summary class="btn sm" style="list-style:none">Ficha</summary><div style="position:relative;max-width:520px;margin-top:6px">${ficha(r)}</div></details> <a class="btn sm" href="${maps(r)}" target="_blank" rel="noopener">Mapa</a> <button class="btn sm pri" data-id="${r.id}">Registrar</button></td></tr>`}).join('')}</tbody></table></div>`).join('')||'<p class="mut">Ninguém para visitar ainda. Empresas entram aqui depois de 3 tentativas sem resposta ou quando o Ítalo marca "Mandar para visita".</p>'}
+function rota(){const b=$('#visBairro').value;const l=visList().filter(r=>!b||(r.bairro||'SEM BAIRRO')===b);
+ return 'Rota de visitas'+(b?' — '+b:'')+'\n\n'+l.map((r,i)=>`${i+1}. ${fichaTxt(r)}${CRM[r.id]?.end?'\nEndereço: '+CRM[r.id].end:''}\nMapa: ${maps(r)}`).join('\n\n')}
+
+/* ---------- Roteiros ---------- */
+function roteiros(){$('#rots').innerHTML=['esf','rec','par','dor','nun','cad','atv'].map(s=>`<div class="card"><h3>${esc(SEGN[s])}</h3><div class="rot">${esc(ROT[s].replace('{emp}','[nome da loja]'))}</div><button class="btn sm" style="margin-top:8px" data-rot="${s}">Copiar</button></div>`).join('')}
+
+/* ---------- Diálogo ---------- */
+let cur=null,resSel='';
+async function abrir(id){const r=BY[id];if(!r)return;cur=r;resSel='';const c=CRM[id]||{};
+ $('#dNome').textContent=r.emp;$('#dInfo').textContent=`${SEGN[r.s0]} · potencial ${r.t} · ${r.cat} · ${r.bairro} ${r.cidade}`;
+ const wa=telWa(r.tel1);
+ $('#dDados').innerHTML=ficha(r)+`<div style="margin-top:8px"></div><div class="mut">Tel: ${esc(telFmt(r.tel1))} ${r.tel2&&r.tel2!==r.tel1?' · '+esc(telFmt(r.tel2)):''} · ${esc(r.email)} · ID ${r.id}${r.resp?' · responsável no cadastro: '+esc(r.resp):''}</div>${wa?`<div style="margin-top:6px"><a class="btn sm" href="https://wa.me/${wa}?text=${encodeURIComponent(msg(r))}" target="_blank" rel="noopener">Abrir WhatsApp com a mensagem</a></div>`:''}`;
+ $('#dRes').innerHTML=RES.map(x=>`<button type="button" aria-pressed="false">${esc(x)}</button>`).join('');
+ $('#dEtapa').innerHTML=ETAPAS.map(x=>`<option${x===(c.etapa||'Na fila')?' selected':''}>${esc(x)}</option>`).join('');
+ $('#dMot').innerHTML=MOT.map(x=>`<option value="${esc(x)}"${x===(c.motivo||'')?' selected':''}>${esc(x||'—')}</option>`).join('');
+ $('#dConc').innerHTML=CONC.map(x=>`<option value="${esc(x)}"${x===(c.conc||'')?' selected':''}>${esc(x||'—')}</option>`).join('');
+ $('#dProx').value=c.prox||'';$('#dEnd').value=c.end||'';const ag=c.ag||{};$('#dAgTipo').value=ag.tipo||'Visita presencial';$('#dAgCom').value=ag.com||'';$('#dAgData').value=ag.data||'';$('#dAgHora').value=ag.hora||'';if(window._sug&&window._sug.id===id){$('#dAgData').value=window._sug.data;$('#dAgHora').value=window._sug.hora;window._sug=null}
+ $('#dAcoes').innerHTML=ACOES.map((a,i)=>`<button type="button" aria-pressed="false" data-ai="${i}">${esc(a[0])}</button>`).join('');const ab=(c.acoes||[]).filter(x=>!x.ok);$('#dAcoesAbertas').textContent=ab.length?'Em aberto: '+ab.map(x=>x.txt+' ('+x.quem+')').join(' · '):'';$('#dNota').value=c.nota||'';
+ const h=(c.hist||[]).slice().reverse();let ps={};if(user&&h.length)ps=await user.profiles([...new Set(h.map(x=>x.u).filter(Boolean))]);
+ $('#dHist').innerHTML=h.length?h.map(x=>`<div><b>${esc(new Date(x.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</b> · ${esc((ps[x.u]?.name)||x.u||'Equipe')} · ${esc(x.r||'')} → ${esc(x.e||'')}${x.n?'<br><span class="mut">'+esc(x.n)+'</span>':''}</div>`).join(''):'<span class="mut">Nenhum contato ainda.</span>';
+ $('#dSalvar').disabled=!db||!canWrite;$('#dlg').showModal()}
+$('#dAcoes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')});
+$('#dRes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;resSel=b.textContent;[...$('#dRes').children].forEach(x=>x.setAttribute('aria-pressed',x===b));const et=RES_ETAPA[resSel];if(et)$('#dEtapa').value=et;
+ if(!$('#dProx').value&&grupo(et)<3){const d=new Date();d.setDate(d.getDate()+(resSel==='Não atendeu'?1:resSel==='Combinou teste'?2:3));$('#dProx').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}});
+$('#frm').addEventListener('submit',async e=>{if(e.submitter?.value!=='default')return;e.preventDefault();if(!cur||!db)return;
+ const old=CRM[cur.id]||{};const n=$('#dNota').value.trim();let et=$('#dEtapa').value;
+ const agD=$('#dAgData').value;let ag=agD?{data:agD,hora:$('#dAgHora').value||'',tipo:$('#dAgTipo').value,com:$('#dAgCom').value.trim()}:null;
+ if(ag&&old.ag&&old.ag.data===ag.data&&old.ag.hora===ag.hora&&DONE_RES.includes(resSel))ag=null;
+ if(ag&&(et==='Na fila'||et==='Tentativa'))et='Visita';
+ const novas=[...$('#dAcoes').querySelectorAll('[aria-pressed=true]')].map(b=>{const a=ACOES[+b.dataset.ai];return {t:new Date().toISOString(),txt:a[0],quem:a[1],ok:false}});
+ const doc={etapa:et,ag,acoes:[...(old.acoes||[]),...novas].slice(-20),prox:ag?ag.data:(grupo(et)>=3?'':$('#dProx').value),motivo:$('#dMot').value,end:$('#dEnd').value.trim(),conc:$('#dConc').value,nota:n,cob:old.cob||'',first:old.first||hoje(),hist:[...(old.hist||[]),{t:new Date().toISOString(),u:uid||'',r:resSel||'Atualização',e:et,n:(n!==old.nota?n:'')+(ag?` [${ag.tipo} ${brD(ag.data)} ${ag.hora}]`:'')+(novas.length?' Medidas: '+novas.map(x=>x.txt).join(', '):'')}].slice(-40)};
+ $('#dSalvar').disabled=true;
+ try{await db.doc('crm/'+cur.id).set(doc);CRM[cur.id]=doc;$('#dlg').close();toast('Contato salvo');render()}
+ catch(err){if(err?.code==='invalid_argument'){canWrite=false;toast('Você só tem acesso de leitura neste painel')}else toast('Não salvou, tente de novo');$('#dSalvar').disabled=false}});
+
+/* ---------- Atualizar base ---------- */
+function resumo(b,ref){const l=rows(b);const s={};l.forEach(r=>{const g=segOf(r,ref);s[g]=(s[g]||0)+1});return {ref,atv:s.atv||0,segs:s,cham:l.filter(r=>!BIG.includes(r.rede)).reduce((a,r)=>a+r.cham,0)}}
+function dstr(v){if(v==null||v==='')return '';if(v instanceof Date)return v.getUTCFullYear()+'-'+String(v.getUTCMonth()+1).padStart(2,'0')+'-'+String(v.getUTCDate()).padStart(2,'0');const s=String(v);return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):''}
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(!window.XLSX){toast('Leitor de planilha ainda carregando, tente de novo');return}
+ try{$('#status').textContent='Lendo planilha…';
+  const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const sh=wb.Sheets[wb.SheetNames[0]];const js=XLSX.utils.sheet_to_json(sh,{defval:null});
+  const num=v=>v==null||v===''?0:Number(v)||0,ph=v=>v==null?'':String(v).replace(/\D/g,''),st=v=>v==null?'':String(v).trim();
+  const out=js.filter(r=>r['Franquia']==='TERESINA/PI'&&r['ID']!=null).map(r=>[Number(r['ID']),st(r['Empresa']||r['Razão Social']),st(r['Categoria']),st(r['Bairro']).toUpperCase(),st(r['Cidade']),st(r['Rede/Grupo Regional']),st(r['Status']),ph(r['Contato 1']),ph(r['Contato 2']),st(r['Email']),Math.round(num(r['Nº de Chamadas'])),Math.round(num(r['% Cancelada'])*1000)/1000,dstr(r['Primeira Entrega']),dstr(r['Última Entrega']),Math.round(num(r['Comissão'])),st(r['Responsável']),dstr(r['Data Criação'])]);
+  if(out.length<500){toast('Planilha não parece o export do Power BI (poucas linhas)');$('#status').textContent='';return}
+  const ref=hoje();const nb={ref,cols:B0.cols,rows:out};
+  const primeira=!ALL.length;
+  const objs=out.map(a=>{const o={};BCOLS.forEach((c,i)=>o[c]=(c==='prim'||c==='ult'||c==='criado')?(a[i]||null):a[i]);o.atualizado=new Date().toISOString();if(primeira){o.cham0=o.cham;o.ult0=o.ult;o.status0=o.status;o.base0=true}return o});
+  for(let i=0;i<objs.length;i+=500){$('#status').textContent=`Enviando ${Math.min(i+500,objs.length)} de ${objs.length}…`;const{error}=await sb.from('com_empresas').upsert(objs.slice(i,i+500),{onConflict:'id'});if(error)throw error}
+  await db.doc('snap/'+ref).set(resumo(nb,ref));
+  await carregar();toast(`Base de ${brD(ref)} carregada: ${fmt(out.length)} empresas`);
+ }catch(err){console.error(err);toast('Não consegui ler ou salvar a planilha');}
+ stat()});
+
+/* ---------- Render ---------- */
+function stat(){$('#status').textContent=`Base de ${brD(REF)} · ${fmt(ALL.length)} cadastros${nomeEu?' · '+nomeEu:''}`;$('#ttl').textContent='Reativação de empresas — Bee Teresina'}
+function render(){if(!ALL.length){if(nomeEu)$('#status').textContent='Banco vazio: suba o relatório do Power BI em "Atualizar base" para começar.';return}window._ult=window._ult||Date.now();const v=(location.hash||'#painel').slice(1);
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v)); document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(v==='painel')painel();if(v==='fila')fila();if(v==='base')filtra();if(v==='cobertura')cobertura();if(v==='visitas')visitas();if(v==='agenda')agenda();if(v==='prospeccao')prospeccao();if(v==='roteiros')roteiros();stat()}
+addEventListener('hashchange',render);
+document.addEventListener('click',async e=>{
+ if(e.target.id==='sugOk'){confirmar();return}if(e.target.id==='sugNo'){SUG=[];agenda();return}
+ const ac=e.target.closest('[data-acao]');if(ac&&db){const[id,i]=ac.dataset.acao.split('|');const old=CRM[id];if(old){const d={...old,acoes:old.acoes.map((a,k)=>k===+i?{...a,ok:true,feito:new Date().toISOString(),por:uid||''}:a)};try{await db.doc('crm/'+id).set(d);CRM[id]=d;agenda()}catch{toast('Não salvou')}}return}
+ const pe=e.target.closest('[data-pev],[data-pid]');if(pe){pAbrir(pe.dataset.pev||pe.dataset.pid);return}
+ const ev=e.target.closest('.ev[data-id]');if(ev){abrir(Number(ev.dataset.id));return}const b=e.target.closest('[data-id]');if(b&&(b.tagName==='BUTTON'||b.tagName==='TR')){abrir(Number(b.dataset.id));return}
+ const cb=e.target.closest('[data-cob]');if(cb&&db){const id=cb.dataset.cob;const old=CRM[id]||{etapa:etapa(BY[id]),hist:[]};const d={...old,cob:'avisado'};try{await db.doc('crm/'+id).set(d);CRM[id]=d;cobertura()}catch{toast('Não salvou')}}
+ const rt=e.target.closest('[data-rot]');if(rt){try{await navigator.clipboard.writeText(ROT[rt.dataset.rot]);toast('Copiado')}catch{toast('Selecione o texto e copie')}}});
+$('#ondaSel').innerHTML=ONDAS.map(o=>`<option value="${o[0]}">${esc(o[1])}</option>`).join('');$('#ondaSel').addEventListener('change',fila);
+['#q','#fSeg','#fTier','#fEtapa','#fCat','#fCid'].forEach(s=>$(s).addEventListener(s==='#q'?'input':'change',filtra));
+$('#pPrev').onclick=()=>{if(page>0){page--;base()}};$('#pNext').onclick=()=>{if((page+1)*60<FILT.length){page++;base()}};
+$('#cpCsv').onclick=async()=>{try{await navigator.clipboard.writeText(csv());toast('Lista copiada ('+FILT.length+')')}catch{toast('Não consegui copiar')}};
+$('#expCsv').onclick=async()=>{if(!downloads){toast('Download indisponível aqui; use Copiar lista');return}try{await downloads.save({filename:'reativacao-'+hoje()+'.csv',data:'﻿'+csv()})}catch{toast('Download cancelado')}};
+$('#visBairro').addEventListener('change',visitas);
+$('#wPrev').onclick=()=>{wOff--;SUG=[];agenda()};$('#wNext').onclick=()=>{wOff++;SUG=[];agenda()};$('#wHoje').onclick=()=>{wOff=0;SUG=[];agenda()};
+$('#sugBtn').onclick=sugerir;$('#pNovo').onclick=()=>pAbrir(null);['#pq','#pfE','#pfO'].forEach(s=>$(s).addEventListener(s==='#pq'?'input':'change',prospeccao));
+$('#icsBtn').onclick=async()=>{const x=ics();if(!x.n){toast('Nenhum compromisso futuro');return}if(!downloads){toast('Download indisponível aqui');return}try{await downloads.save({filename:'agenda-italo.ics',data:x.txt})}catch{toast('Download cancelado')}};$('#cpRota').onclick=async()=>{try{await navigator.clipboard.writeText(rota());toast('Rota copiada')}catch{toast('Não consegui copiar')}};
+$('#cpAviso').onclick=async()=>{try{await navigator.clipboard.writeText(aviso());toast('Aviso copiado. Cole no grupo do Bee Turbo')}catch{toast('Não consegui copiar')}};
+
+(async()=>{
+ 
+ opts($('#fSeg'),'Todos os segmentos',SEGS.filter(s=>s[0]!=='big').concat([['big','Grande conta (franqueadora)']]));opts($('#fTier'),'Potencial',[['A','A (150+/mês)'],['B','B (40–149)'],['C','C (10–39)'],['D','D (<10)']]);
+ opts($('#fEtapa'),'Todas as etapas',ETAPAS.map(x=>[x,x]));opts($('#fCat'),'Categoria',[...new Set(ALL.map(r=>r.cat))].filter(Boolean).sort().map(x=>[x,x]));opts($('#fCid'),'Cidade',[['Teresina','Teresina'],['Timon','Timon']]);
+ opts($('#pfE'),'Todas as etapas',PET.map(x=>[x,x]));opts($('#pfO'),'Todas as origens',['Visita do Ítalo','Google (ScaleX)','Indicação','Planilha','Outro'].map(x=>[x,x]));
+ render();
+ iniciar();
+})();
+
+/* ---------- Supabase ---------- */
+const BCOLS=['id','emp','cat','bairro','cidade','rede','status','tel1','tel2','email','cham','canc','prim','ult','valor','resp','criado'];
+const NUM={id:1,cham:1,canc:1,valor:1};
+let sb=null,nomeEu='';
+async function todos(t,c,order){let out=[],f=0;for(;;){let q=sb.from(t).select(c).range(f,f+999);if(order)q=q.order(order);const{data,error}=await q;if(error)throw error;out=out.concat(data);if(data.length<1000)break;f+=1000}return out}
+function sbErr(e){const m=String(e?.message||e||'');return {code:/row-level|permission/i.test(m)?'invalid_argument':'unavailable',message:m}}
+async function sbSet(col,id,d){let r;
+ if(col==='crm')r=await sb.from('com_crm').upsert({id:Number(id),doc:d,updated_by:nomeEu});
+ else if(col==='prospects')r=await sb.from('com_prospects').upsert({id,doc:d,updated_by:nomeEu});
+ else if(col==='snap')r=await sb.from('com_base_snap').upsert({ref:id,resumo:d});
+ else return;if(r.error)throw sbErr(r.error)}
+db={doc(p){const[c,id]=p.split('/');return{id,set:d=>sbSet(c,id,d)}},collection(c){return{doc(){const id=crypto.randomUUID();return{id,set:d=>sbSet(c,id,d)}}}}};
+downloads={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}};
+async function carregar(){$('#status').textContent='Carregando a base…';
+ const [E,C,P,S]=await Promise.all([todos('com_empresas',BCOLS.join(',')+',cham0,ult0,status0,base0','id'),todos('com_crm','id,doc'),todos('com_prospects','id,doc'),todos('com_base_snap','ref,resumo')]);
+ const v=(e,c)=>e[c]==null?(NUM[c]?0:''):e[c];
+ SNAPS={};S.forEach(x=>SNAPS[x.ref]=x.resumo);const refs=S.map(x=>x.ref).sort();REF0=refs[0]||hoje();REF=refs.pop()||REF0;
+ B0={ref:REF0,cols:BCOLS,rows:E.filter(e=>e.base0).map(e=>BCOLS.map(c=>c==='cham'?(e.cham0||0):c==='ult'?(e.ult0||''):c==='status'?(e.status0||e.status||''):v(e,c)))};
+ CUR={ref:REF,cols:BCOLS,rows:E.map(e=>BCOLS.map(c=>v(e,c)))};
+ CRM={};C.forEach(x=>CRM[x.id]=x.doc);PROS={};P.forEach(x=>PROS[x.id]=x.doc);
+ build();const fc=$('#fCat').value;opts($('#fCat'),'Categoria',[...new Set(ALL.map(r=>r.cat))].filter(Boolean).sort().map(x=>[x,x]));$('#fCat').value=fc;render()}
+async function entrouComo(sess){const email=sess.user.email;const{data}=await sb.from('bee_equipe').select('nome').ilike('email',email).maybeSingle();
+ if(!data){$('#login').hidden=false;$('#lMsg').textContent='Este e-mail não está liberado. Peça ao Ricardo para incluir você na equipe.';await sb.auth.signOut();return}
+ nomeEu=data.nome;uid=data.nome;$('#login').hidden=true;$('#sair').hidden=false;$('#upl').hidden=false;
+ await carregar();
+ sb.channel('mudancas').on('postgres_changes',{event:'*',schema:'public',table:'com_crm'},p=>{if(p.new?.id!=null){CRM[p.new.id]=p.new.doc;render()}})
+  .on('postgres_changes',{event:'*',schema:'public',table:'com_prospects'},p=>{if(p.new?.id){PROS[p.new.id]=p.new.doc;render()}}).subscribe();
+ addEventListener('focus',()=>{if(Date.now()-(window._ult||0)>300000){window._ult=Date.now();carregar().catch(()=>{})}})}
+async function iniciar(){
+ if(!window.supabase||!window.BEE_CONFIG?.url){$('#status').textContent='Configuração do banco ausente (config.js)';return}
+ sb=supabase.createClient(BEE_CONFIG.url,BEE_CONFIG.key);
+ const{data:{session}}=await sb.auth.getSession();if(session)return entrouComo(session);$('#login').hidden=false}
+$('#lfrm').addEventListener('submit',async e=>{e.preventDefault();$('#lMsg').textContent='Entrando…';
+ const{data,error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lSenha').value});
+ if(error){$('#lMsg').textContent='E-mail ou senha incorretos. É a mesma senha da extensão; se esqueceu, fale com o Ricardo.';return}entrouComo(data.session)});
+$('#sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
+}
+</script></body></html>
