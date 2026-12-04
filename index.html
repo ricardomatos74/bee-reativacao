@@ -39,14 +39,14 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 #login{position:fixed;inset:0;background:var(--mel);z-index:20;display:grid;place-items:center;padding:16px}
 #login form{background:var(--card);color:var(--ink);border-radius:16px;padding:24px;width:min(400px,100%);display:grid;gap:12px;box-shadow:0 20px 60px #0003}
 #login h1{margin:0;font-size:26px}#login input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:16px;background:var(--bg);color:var(--ink)}
-#login .row{display:flex;gap:8px;flex-wrap:wrap}
+#login .row{display:flex;gap:8px;flex-wrap:wrap}#lNova:not([hidden]){display:grid;gap:8px}
 </style>
 <div id="login" hidden><form id="lfrm">
  <h1>Reativação Bee</h1><span class="mut">Use o mesmo e-mail e senha da extensão da Bee.</span>
  <input id="lEmail" type="email" placeholder="E-mail" autocomplete="username" required>
  <input id="lSenha" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" required minlength="6">
  <div class="row"><button class="btn pri" id="lEntrar">Entrar</button><button class="btn" type="button" id="lEsq">Esqueci a senha</button></div>
- <div id="lNova" hidden style="display:grid;gap:8px"><input id="lSenha2" type="password" placeholder="Nova senha (mínimo 6 caracteres)" autocomplete="new-password" minlength="6"><button class="btn pri" type="button" id="lSalvar">Salvar nova senha e entrar</button></div>
+ <div id="lNova" hidden><input id="lSenha2" type="password" placeholder="Nova senha (mínimo 6 caracteres)" autocomplete="new-password" minlength="6"><button class="btn pri" type="button" id="lSalvar">Salvar nova senha e entrar</button></div>
  <span id="lMsg" class="mut" role="status"></span>
 </form></div>
 <header class="top"><div class="wrap">
