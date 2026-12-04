@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reativação Bee Teresina</title>
+<title>Colmeia Comercial · Bee Teresina</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: sala de operação comercial — direta, números primeiro, o que fazer hoje.
@@ -42,7 +42,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 #login .row{display:flex;gap:8px;flex-wrap:wrap}#lNova:not([hidden]){display:grid;gap:8px}
 </style>
 <div id="login" hidden><form id="lfrm">
- <h1>Reativação Bee</h1><span class="mut">Use o mesmo e-mail e senha da extensão da Bee.</span>
+ <h1>Colmeia Comercial</h1><span class="mut">Use o mesmo e-mail e senha da extensão da Bee.</span>
  <input id="lEmail" type="email" placeholder="E-mail" autocomplete="username" required>
  <input id="lSenha" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" required minlength="6">
  <div class="row"><button class="btn pri" id="lEntrar">Entrar</button><button class="btn" type="button" id="lEsq">Esqueci a senha</button></div>
@@ -51,7 +51,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 </form></div>
 <header class="top"><div class="wrap">
  <div class="tbar"><div>
-  <h1 id="ttl">Reativação de empresas — Bee Teresina</h1>
+  <h1 id="ttl">Colmeia Comercial — Bee Teresina</h1>
   <p id="sub">Base do Power BI, sem Pague Menos, Drogasil (RD Saúde) e Drogaria Globo, que são negociadas pela franqueadora.</p>
  </div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -545,7 +545,7 @@ $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
  stat()});
 
 /* ---------- Render ---------- */
-function stat(){$('#status').textContent=`Base de ${brD(REF)} · ${fmt(ALL.length)} cadastros${nomeEu?' · '+nomeEu:''}`;$('#ttl').textContent='Reativação de empresas — Bee Teresina'}
+function stat(){$('#status').textContent=`Base de ${brD(REF)} · ${fmt(ALL.length)} cadastros${nomeEu?' · '+nomeEu:''}`;$('#ttl').textContent='Colmeia Comercial — Bee Teresina'}
 function render(){if(!ALL.length){if(nomeEu)$('#status').textContent='Banco vazio: suba o relatório do Power BI em "Atualizar base" para começar.';return}window._ult=window._ult||Date.now();const v=(location.hash||'#painel').slice(1);
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v)); document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(v==='painel')painel();if(v==='fila')fila();if(v==='base')filtra();if(v==='cobertura')cobertura();if(v==='visitas')visitas();if(v==='agenda')agenda();if(v==='prospeccao')prospeccao();if(v==='roteiros')roteiros();stat()}

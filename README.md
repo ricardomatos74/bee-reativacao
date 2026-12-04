@@ -1,4 +1,4 @@
-# Reativação Bee Teresina
+# Colmeia Comercial — Bee Teresina
 
 Painel comercial da franquia Bee Delivery Teresina: reativação de empresas paradas, agenda e visitas do comercial, prospecção e aviso aos entregadores.
 
