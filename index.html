@@ -580,7 +580,7 @@ $('#cpAviso').onclick=async()=>{try{await navigator.clipboard.writeText(aviso())
 /* ---------- Supabase ---------- */
 const BCOLS=['id','emp','cat','bairro','cidade','rede','status','tel1','tel2','email','cham','canc','prim','ult','valor','resp','criado'];
 const NUM={id:1,cham:1,canc:1,valor:1};
-let sb=null,nomeEu='';
+var sb=null,nomeEu='';
 async function todos(t,c,order){let out=[],f=0;for(;;){let q=sb.from(t).select(c).range(f,f+999);if(order)q=q.order(order);const{data,error}=await q;if(error)throw error;out=out.concat(data);if(data.length<1000)break;f+=1000}return out}
 function sbErr(e){const m=String(e?.message||e||'');return {code:/row-level|permission/i.test(m)?'invalid_argument':'unavailable',message:m}}
 async function sbSet(col,id,d){let r;
