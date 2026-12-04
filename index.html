@@ -546,7 +546,8 @@ $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
 
 /* ---------- Render ---------- */
 function stat(){$('#status').textContent=`Base de ${brD(REF)} · ${fmt(ALL.length)} cadastros${nomeEu?' · '+nomeEu:''}`;$('#ttl').textContent='Colmeia Comercial — Bee Teresina'}
-function render(){if(!ALL.length){if(nomeEu)$('#status').textContent='Banco vazio: suba o relatório do Power BI em "Atualizar base" para começar.';return}window._ult=window._ult||Date.now();const v=(location.hash||'#painel').slice(1);
+function render(){if(!ALL.length){if(nomeEu){$('#status').textContent='Banco vazio';let v=$('#vazio');if(!v){v=document.createElement('div');v.id='vazio';v.className='card';v.style.cssText='max-width:620px;margin:40px auto;text-align:center;padding:32px';v.innerHTML='<h2>Falta carregar a base de empresas</h2><p class="mut">Puxe no Power BI o relatório de empresas da franquia (o mesmo de 03/12) e suba aqui. Leva uns segundos. Depois disso o Ítalo sobe o relatório novo toda manhã.</p><button class="btn pri" id="vazioBtn">Escolher o arquivo .xlsx</button>';document.querySelector('main').prepend(v);$('#vazioBtn').onclick=()=>$('#file').click()}}return}
+ $('#vazio')?.remove();window._ult=window._ult||Date.now();const v=(location.hash||'#painel').slice(1);
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v)); document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(v==='painel')painel();if(v==='fila')fila();if(v==='base')filtra();if(v==='cobertura')cobertura();if(v==='visitas')visitas();if(v==='agenda')agenda();if(v==='prospeccao')prospeccao();if(v==='roteiros')roteiros();stat()}
 addEventListener('hashchange',render);
