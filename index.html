@@ -96,6 +96,7 @@ th{font-size:12.5px;color:var(--mut);font-weight:600}
   <div class="card"><h2>Empresas chamando (≤ 7 dias) a cada base</h2><div class="fig"><svg id="gAtivas"></svg></div><p class="mut" style="font-size:13px" id="gAtivasNota"></p></div>
   <div class="card"><h2>Por que pararam</h2><p class="mut" style="margin-top:-6px">Motivos registrados nas conversas. É isso que a operação precisa corrigir.</p><div id="motivos"></div></div>
  </div>
+ <div class="card" id="movCard"><h2 id="movT">O que mudou desde a base inicial</h2><p class="mut" style="margin-top:-6px">"Chamando" conta quem fez pelo menos uma chamada nos 7 dias antes da data da base. A cada base nova a janela anda: quem não chamou de novo sai da conta, quem estava parado e chamou entra.</p><div class="grid2" id="mov"></div></div>
  <div class="card"><h2>Resumo por segmento</h2><div class="scroll"><table id="tSeg"></table></div></div>
  <div class="card"><h2>Quem mais voltou a chamar</h2><div class="scroll"><table id="tVoltou"></table></div></div>
 </section>
@@ -325,6 +326,10 @@ function painel(){
  $('#tSeg').innerHTML='<thead><tr><th>Segmento (na base inicial)</th><th class="num">Empresas</th><th class="num">Potencial A/B</th><th class="num">Contatadas</th><th class="num">Negociando</th><th class="num">Voltaram</th><th class="num">% volta</th></tr></thead><tbody>'+sk.map(s=>{const l=ok.filter(r=>r.s0===s);const c=l.filter(r=>grupo(etapa(r))>0).length,n=l.filter(r=>grupo(etapa(r))===2).length,v=l.filter(r=>r.voltou).length;return `<tr><td>${esc(SEGN[s])}</td><td class="num">${fmt(l.length)}</td><td class="num">${fmt(l.filter(r=>r.t==='A'||r.t==='B').length)}</td><td class="num">${fmt(c)}</td><td class="num">${fmt(n)}</td><td class="num">${fmt(v)}</td><td class="num">${pct(v,l.length)}</td></tr>`}).join('')+'</tbody>';
  const tv=volt.sort((a,b)=>b.delta-a.delta).slice(0,15);
  $('#tVoltou').innerHTML=tv.length?'<thead><tr><th>Empresa</th><th>Bairro</th><th>Estava</th><th class="num">Chamadas novas</th><th>Com contato?</th></tr></thead><tbody>'+tv.map(r=>`<tr data-id="${r.id}"><td>${esc(r.emp)}</td><td>${esc(r.bairro)}</td><td>${esc(SEGN[r.s0])}</td><td class="num">${fmt(r.delta)}</td><td>${CRM[r.id]?.hist?.length?'Sim':'Voltou sozinha'}</td></tr>`).join('')+'</tbody>':'<tbody><tr><td class="mut">Aparece aqui quando a primeira base nova for enviada (botão "Atualizar base").</td></tr></tbody>';
+ const cont=ok.filter(r=>r.s0==='atv'&&r.s==='atv'),sai=ok.filter(r=>r.s0==='atv'&&r.s!=='atv').sort((a,b)=>b.mm-a.mm),ent=ok.filter(r=>r.s0!=='atv'&&r.s==='atv').sort((a,b)=>b.mm-a.mm);
+ $('#movT').textContent=`O que mudou de ${brD(REF0)} para ${brD(REF)}`;
+ const li=(l,f)=>l.length?'<table class="stack"><tbody>'+l.slice(0,25).map(r=>`<tr data-id="${r.id}"><td>${esc(r.emp)}</td><td class="mut">${esc(f(r))}</td></tr>`).join('')+'</tbody></table>'+(l.length>25?`<p class="mut">e mais ${l.length-25}</p>`:''):'<p class="mut">Nenhuma.</p>';
+ $('#mov').innerHTML=`<div><h3>Entraram: ${ent.length} <span class="mut">(estavam paradas e chamaram)</span></h3>${li(ent,r=>SEGN[r.s0]+' · '+(CRM[r.id]?.hist?.length?'com contato do comercial':'voltou sozinha'))}</div><div><h3>Saíram: ${sai.length} <span class="mut">(última chamada passou de 7 dias)</span></h3>${li(sai,r=>'última chamada '+brD(r.ult)+' · '+fmt(r.mm)+'/mês')}<p class="mut" style="margin-top:8px">${cont.length} continuaram chamando. ${fmt(at0)} − ${sai.length} + ${ent.length} = ${fmt(at)}.</p></div>`;
  drawContatos(H);drawAtivas(at0,at);
 }
 function drawContatos(H){const s=$('#gContatos');const draw=()=>{const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;const days=[];const t=new Date();for(let i=13;i>=0;i--){const d=new Date(t);d.setDate(t.getDate()-i);days.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}
@@ -537,7 +542,7 @@ $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
   if(out.length<500){toast('Planilha não parece o export do Power BI (poucas linhas)');$('#status').textContent='';return}
   if(out.some(r=>!Number.isFinite(r[0])||r[0]>10000000)){toast('Os códigos (ID) das empresas vieram errados. Nada foi gravado.');$('#status').textContent='';return}
   const comData=out.filter(r=>r[13]).length,comCham=out.filter(r=>r[10]>0).length;if(comCham&&comData<comCham*0.9){toast('Não consegui ler as datas de última entrega desta planilha. Nada foi gravado; mande o arquivo para o Ricardo verificar.');$('#status').textContent='';return}
-  const ref=out.map(r=>r[13]).filter(Boolean).sort().pop()||hoje();const nb={ref,cols:BCOLS,rows:out};
+  const cnt={};out.forEach(r=>{if(r[13])cnt[r[13]]=(cnt[r[13]]||0)+1});const ds=Object.keys(cnt).sort();let ref=ds.pop()||hoje();if(ds.length&&cnt[ref]<0.5*cnt[ds[ds.length-1]])ref=ds[ds.length-1];const nb={ref,cols:BCOLS,rows:out};
   const primeira=!ALL.length;
   const objs=out.map(a=>{const o={};BCOLS.forEach((c,i)=>o[c]=(c==='prim'||c==='ult'||c==='criado')?(a[i]||null):a[i]);o.atualizado=new Date().toISOString();if(primeira){o.cham0=o.cham;o.ult0=o.ult;o.status0=o.status;o.base0=true}return o});
   for(let i=0;i<objs.length;i+=500){$('#status').textContent=`Enviando ${Math.min(i+500,objs.length)} de ${objs.length}…`;const{error}=await sb.from('com_empresas').upsert(objs.slice(i,i+500),{onConflict:'id'});if(error)throw error}
