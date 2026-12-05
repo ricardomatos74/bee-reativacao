@@ -531,12 +531,13 @@ function dstr(v){if(v==null||v==='')return '';if(typeof v==='number'&&v>20000&&v
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  if(!window.XLSX){toast('Leitor de planilha ainda carregando, tente de novo');return}
  try{$('#status').textContent='Lendo planilha…';
-  const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const sh=wb.Sheets[wb.SheetNames[0]];const js=XLSX.utils.sheet_to_json(sh,{defval:null});
+  const wb=XLSX.read(await f.arrayBuffer());const sh=wb.Sheets[wb.SheetNames[0]];const js=XLSX.utils.sheet_to_json(sh,{defval:null});
   const num=v=>v==null||v===''?0:Number(v)||0,ph=v=>v==null?'':String(v).replace(/\D/g,''),st=v=>v==null?'':String(v).trim();
   const out=js.filter(r=>r['Franquia']==='TERESINA/PI'&&r['ID']!=null).map(r=>[Number(r['ID']),st(r['Empresa']||r['Razão Social']),st(r['Categoria']),st(r['Bairro']).toUpperCase(),st(r['Cidade']),st(r['Rede/Grupo Regional']),st(r['Status']),ph(r['Contato 1']),ph(r['Contato 2']),st(r['Email']),Math.round(num(r['Nº de Chamadas'])),Math.round(num(r['% Cancelada'])*1000)/1000,dstr(r['Primeira Entrega']),dstr(r['Última Entrega']),Math.round(num(r['Comissão'])),st(r['Responsável']),dstr(r['Data Criação'])]);
   if(out.length<500){toast('Planilha não parece o export do Power BI (poucas linhas)');$('#status').textContent='';return}
+  if(out.some(r=>!Number.isFinite(r[0])||r[0]>10000000)){toast('Os códigos (ID) das empresas vieram errados. Nada foi gravado.');$('#status').textContent='';return}
   const comData=out.filter(r=>r[13]).length,comCham=out.filter(r=>r[10]>0).length;if(comCham&&comData<comCham*0.9){toast('Não consegui ler as datas de última entrega desta planilha. Nada foi gravado; mande o arquivo para o Ricardo verificar.');$('#status').textContent='';return}
-  const ref=hoje();const nb={ref,cols:B0.cols,rows:out};
+  const ref=out.map(r=>r[13]).filter(Boolean).sort().pop()||hoje();const nb={ref,cols:BCOLS,rows:out};
   const primeira=!ALL.length;
   const objs=out.map(a=>{const o={};BCOLS.forEach((c,i)=>o[c]=(c==='prim'||c==='ult'||c==='criado')?(a[i]||null):a[i]);o.atualizado=new Date().toISOString();if(primeira){o.cham0=o.cham;o.ult0=o.ult;o.status0=o.status;o.base0=true}return o});
   for(let i=0;i<objs.length;i+=500){$('#status').textContent=`Enviando ${Math.min(i+500,objs.length)} de ${objs.length}…`;const{error}=await sb.from('com_empresas').upsert(objs.slice(i,i+500),{onConflict:'id'});if(error)throw error}
