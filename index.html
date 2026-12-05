@@ -527,7 +527,7 @@ $('#frm').addEventListener('submit',async e=>{if(e.submitter?.value!=='default')
 
 /* ---------- Atualizar base ---------- */
 function resumo(b,ref){const l=rows(b);const s={};l.forEach(r=>{const g=segOf(r,ref);s[g]=(s[g]||0)+1});return {ref,atv:s.atv||0,segs:s,cham:l.filter(r=>!BIG.includes(r.rede)).reduce((a,r)=>a+r.cham,0)}}
-function dstr(v){if(v==null||v==='')return '';if(v instanceof Date)return v.getUTCFullYear()+'-'+String(v.getUTCMonth()+1).padStart(2,'0')+'-'+String(v.getUTCDate()).padStart(2,'0');const s=String(v);return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):''}
+function dstr(v){if(v==null||v==='')return '';if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5);return d.toISOString().slice(0,10)}if(typeof v==='string'){const m=v.match(/^(\d{2})\/(\d{2})\/(\d{4})/);if(m)return m[3]+'-'+m[2]+'-'+m[1]}if(v instanceof Date)return v.getUTCFullYear()+'-'+String(v.getUTCMonth()+1).padStart(2,'0')+'-'+String(v.getUTCDate()).padStart(2,'0');const s=String(v);return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):''}
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  if(!window.XLSX){toast('Leitor de planilha ainda carregando, tente de novo');return}
  try{$('#status').textContent='Lendo planilha…';
@@ -535,6 +535,7 @@ $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
   const num=v=>v==null||v===''?0:Number(v)||0,ph=v=>v==null?'':String(v).replace(/\D/g,''),st=v=>v==null?'':String(v).trim();
   const out=js.filter(r=>r['Franquia']==='TERESINA/PI'&&r['ID']!=null).map(r=>[Number(r['ID']),st(r['Empresa']||r['Razão Social']),st(r['Categoria']),st(r['Bairro']).toUpperCase(),st(r['Cidade']),st(r['Rede/Grupo Regional']),st(r['Status']),ph(r['Contato 1']),ph(r['Contato 2']),st(r['Email']),Math.round(num(r['Nº de Chamadas'])),Math.round(num(r['% Cancelada'])*1000)/1000,dstr(r['Primeira Entrega']),dstr(r['Última Entrega']),Math.round(num(r['Comissão'])),st(r['Responsável']),dstr(r['Data Criação'])]);
   if(out.length<500){toast('Planilha não parece o export do Power BI (poucas linhas)');$('#status').textContent='';return}
+  const comData=out.filter(r=>r[13]).length,comCham=out.filter(r=>r[10]>0).length;if(comCham&&comData<comCham*0.9){toast('Não consegui ler as datas de última entrega desta planilha. Nada foi gravado; mande o arquivo para o Ricardo verificar.');$('#status').textContent='';return}
   const ref=hoje();const nb={ref,cols:B0.cols,rows:out};
   const primeira=!ALL.length;
   const objs=out.map(a=>{const o={};BCOLS.forEach((c,i)=>o[c]=(c==='prim'||c==='ult'||c==='criado')?(a[i]||null):a[i]);o.atualizado=new Date().toISOString();if(primeira){o.cham0=o.cham;o.ult0=o.ult;o.status0=o.status;o.base0=true}return o});
