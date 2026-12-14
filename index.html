@@ -56,7 +56,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
  </div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
   <label class="btn" id="upl" hidden>Atualizar base (.xlsx)<input type="file" id="file" accept=".xlsx,.xls" hidden></label>
-  <span id="status">Carregando…</span><button class="btn sm" id="sair" hidden>Sair</button>
+  <span id="status">Carregando…</span><button class="btn sm" id="senhaEq" hidden>Senha da equipe</button><button class="btn sm" id="sair" hidden>Sair</button>
  </div></div>
  <nav class="tabs" id="tabs">
   <a href="#painel">Painel</a><a href="#fila">Fila do dia</a><a href="#base">Base completa</a><a href="#agenda">Agenda</a><a href="#prospeccao">Prospecção</a><a href="#visitas">Visitas</a><a href="#cobertura">Entregadores</a><a href="#roteiros">Roteiros</a>
@@ -236,6 +236,14 @@ dialog::backdrop{background:#0007}
   <div><div class="mut" style="font-size:13px;margin-bottom:4px">Histórico</div><div class="hist" id="dHist"></div></div>
  </div>
  <div class="dfoot"><button class="btn" value="cancel" formnovalidate>Fechar</button><button class="btn pri" id="dSalvar" value="default">Salvar contato</button></div>
+</form></dialog>
+<dialog id="sdlg"><form method="dialog" id="sfrm">
+ <div class="dh"><h2>Definir senha de alguém da equipe</h2><div style="font-size:13.5px">A senha vale para o painel e para a extensão. Passe para a pessoa e peça para ela trocar depois em "Esqueci a senha", se quiser.</div></div>
+ <div class="db"><label>Pessoa<select id="sEmail"></select></label>
+  <label>Nova senha (mínimo 8 caracteres)<input id="sSenha" type="password" autocomplete="new-password" minlength="8"></label>
+  <label>Repita a senha<input id="sSenha2" type="password" autocomplete="new-password" minlength="8"></label>
+  <span id="sMsg" class="mut"></span></div>
+ <div class="dfoot"><button class="btn" value="cancel" formnovalidate>Fechar</button><button class="btn pri" value="default" id="sOk">Salvar senha</button></div>
 </form></dialog>
 <div id="toast" role="status"></div>
 
@@ -609,7 +617,7 @@ async function carregar(){$('#status').textContent='Carregando a base…';
 async function entrouComo(sess){try{return await entrar(sess)}catch(e){console.error(e);$('#login').hidden=false;$('#lMsg').textContent='Entrou, mas não consegui carregar os dados: '+(e?.message||e)}}
 async function entrar(sess){const email=sess.user.email;const{data}=await sb.from('bee_equipe').select('nome').ilike('email',email).maybeSingle();
  if(!data){$('#login').hidden=false;$('#lMsg').textContent='Este e-mail não está liberado. Peça ao Ricardo para incluir você na equipe.';await sb.auth.signOut();return}
- nomeEu=data.nome;uid=data.nome;$('#login').hidden=true;$('#sair').hidden=false;$('#upl').hidden=false;
+ nomeEu=data.nome;uid=data.nome;if(email.toLowerCase()==='ricardoromulomatos@gmail.com')$('#senhaEq').hidden=false;$('#login').hidden=true;$('#sair').hidden=false;$('#upl').hidden=false;
  await carregar();
  sb.channel('mudancas').on('postgres_changes',{event:'*',schema:'public',table:'com_crm'},p=>{if(p.new?.id!=null){CRM[p.new.id]=p.new.doc;render()}})
   .on('postgres_changes',{event:'*',schema:'public',table:'com_prospects'},p=>{if(p.new?.id){PROS[p.new.id]=p.new.doc;render()}}).subscribe();
@@ -634,6 +642,11 @@ $('#lSalvar').onclick=async()=>{const pw=$('#lSenha2').value;if(pw.length<6){$('
  if(cod){if(!email){$('#lMsg').textContent='Digite o seu e-mail no primeiro campo.';return}const v=await sb.auth.verifyOtp({email,token:cod,type:'recovery'});if(v.error){$('#lMsg').textContent='Código inválido ou vencido. Confira os números ou peça um novo em "Esqueci a senha".';return}}
  const{error}=await sb.auth.updateUser({password:pw});if(error){$('#lMsg').textContent='Não deu: '+error.message;return}
  history.replaceState(null,'',location.pathname);$('#lNova').hidden=true;const{data:{session}}=await sb.auth.getSession();if(session)entrouComo(session)};
+$('#senhaEq').onclick=async()=>{const{data}=await sb.from('bee_equipe').select('email,nome').order('nome');$('#sEmail').innerHTML=(data||[]).map(x=>`<option value="${esc(x.email)}">${esc(x.nome)} (${esc(x.email)})</option>`).join('');$('#sSenha').value='';$('#sSenha2').value='';$('#sMsg').textContent='';$('#sdlg').showModal()};
+$('#sfrm').addEventListener('submit',async e=>{if(e.submitter?.value!=='default')return;e.preventDefault();const a=$('#sSenha').value,b=$('#sSenha2').value;
+ if(a.length<8){$('#sMsg').textContent='Use pelo menos 8 caracteres.';return}if(a!==b){$('#sMsg').textContent='As duas senhas estão diferentes.';return}
+ $('#sOk').disabled=true;const{error}=await sb.rpc('com_definir_senha',{p_email:$('#sEmail').value,p_senha:a});$('#sOk').disabled=false;
+ if(error){$('#sMsg').textContent='Não deu: '+error.message;return}$('#sSenha').value='';$('#sSenha2').value='';$('#sdlg').close();toast('Senha definida. Já pode entrar com ela.')});
 $('#sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
 }
 </script></body></html>
