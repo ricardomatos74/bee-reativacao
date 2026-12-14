@@ -46,7 +46,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
  <input id="lEmail" type="email" placeholder="E-mail" autocomplete="username" required>
  <input id="lSenha" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" required minlength="6">
  <div class="row"><button class="btn pri" id="lEntrar">Entrar</button><button class="btn" type="button" id="lEsq">Esqueci a senha</button></div>
- <div id="lNova" hidden><input id="lSenha2" type="password" placeholder="Nova senha (mínimo 6 caracteres)" autocomplete="new-password" minlength="6"><button class="btn pri" type="button" id="lSalvar">Salvar nova senha e entrar</button></div>
+ <div id="lNova" hidden><input id="lCodigo" inputmode="numeric" autocomplete="one-time-code" placeholder="Código que chegou no e-mail"><input id="lSenha2" type="password" placeholder="Nova senha (mínimo 6 caracteres)" autocomplete="new-password" minlength="6"><button class="btn pri" type="button" id="lSalvar">Salvar nova senha e entrar</button></div>
  <span id="lMsg" class="mut" role="status"></span>
 </form></div>
 <header class="top"><div class="wrap">
@@ -617,17 +617,21 @@ async function entrar(sess){const email=sess.user.email;const{data}=await sb.fro
 async function iniciar(){
  if(!window.supabase||!window.BEE_CONFIG?.url){$('#status').textContent='Configuração do banco ausente (config.js)';return}
  sb=supabase.createClient(BEE_CONFIG.url,BEE_CONFIG.key,{auth:{lock:async(n,t,fn)=>await fn(),persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>{$('#login').hidden=false;$('#lNova').hidden=false;$('#lMsg').textContent='Digite a nova senha. Ela vale também para a extensão.'},0)});
+ sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>{$('#login').hidden=false;$('#lNova').hidden=false;$('#lCodigo').hidden=true;$('#lMsg').textContent='Digite a nova senha. Ela vale também para a extensão.'},0)});
  if(/type=recovery/.test(location.hash))return;
+ if(/error_code=|error=access_denied/.test(location.hash)){history.replaceState(null,'',location.pathname);setTimeout(()=>{$('#lMsg').textContent='Esse link de troca de senha já foi usado ou venceu. Use "Esqueci a senha" para receber um código.'},50)}
  const{data:{session}}=await sb.auth.getSession();if(session)return entrouComo(session);$('#login').hidden=false}
 const comPrazo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('prazo')),ms))]);
 $('#lfrm').addEventListener('submit',async e=>{e.preventDefault();$('#lMsg').textContent='Entrando…';let data,error;
  try{({data,error}=await comPrazo(sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lSenha').value}),15000))}catch{ $('#lMsg').textContent='O servidor não respondeu. Confira a internet e tente de novo.';return}
  if(error){$('#lMsg').textContent='E-mail ou senha incorretos. É a mesma senha da extensão; se esqueceu, fale com o Ricardo.';return}entrouComo(data.session)});
 $('#lEsq').onclick=async()=>{const email=$('#lEmail').value.trim();if(!email){$('#lMsg').textContent='Digite seu e-mail acima e clique de novo em "Esqueci a senha".';return}
- const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
- $('#lMsg').textContent=error?'Não consegui enviar: '+error.message:'Enviamos um link para '+email+'. Abra o e-mail neste aparelho e crie a nova senha.'};
+ $('#lEsq').disabled=true;const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});setTimeout(()=>$('#lEsq').disabled=false,60000);
+ if(error){$('#lMsg').textContent=/rate|seconds|segundos/i.test(error.message)?'Já enviamos um código há pouco. Espere 1 minuto e confira o e-mail (e o spam) antes de pedir outro.':'Não consegui enviar: '+error.message;return}
+ $('#lNova').hidden=false;$('#lCodigo').focus();$('#lMsg').textContent='Enviamos um código para '+email+'. Digite o código e a nova senha acima. Peça só uma vez: cada pedido novo anula o código anterior.'};
 $('#lSalvar').onclick=async()=>{const pw=$('#lSenha2').value;if(pw.length<6){$('#lMsg').textContent='A senha precisa de 6 caracteres ou mais.';return}
+ const cod=($('#lCodigo').value||'').replace(/\D/g,'');const email=$('#lEmail').value.trim();
+ if(cod){if(!email){$('#lMsg').textContent='Digite o seu e-mail no primeiro campo.';return}const v=await sb.auth.verifyOtp({email,token:cod,type:'recovery'});if(v.error){$('#lMsg').textContent='Código inválido ou vencido. Confira os números ou peça um novo em "Esqueci a senha".';return}}
  const{error}=await sb.auth.updateUser({password:pw});if(error){$('#lMsg').textContent='Não deu: '+error.message;return}
  history.replaceState(null,'',location.pathname);$('#lNova').hidden=true;const{data:{session}}=await sb.auth.getSession();if(session)entrouComo(session)};
 $('#sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
