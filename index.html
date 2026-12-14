@@ -59,7 +59,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   <span id="status">Carregando…</span><button class="btn sm" id="senhaEq" hidden>Senha da equipe</button><button class="btn sm" id="sair" hidden>Sair</button>
  </div></div>
  <nav class="tabs" id="tabs">
-  <a href="#painel">Painel</a><a href="#fila">Fila do dia</a><a href="#base">Base completa</a><a href="#agenda">Agenda</a><a href="#prospeccao">Prospecção</a><a href="#visitas">Visitas</a><a href="#cobertura">Entregadores</a><a href="#roteiros">Roteiros</a>
+  <a href="#hoje">Hoje</a><a href="#fila">Fila do dia</a><a href="#agenda">Agenda</a><a href="#visitas">Visitas</a><a href="#prospeccao">Prospecção</a><a href="#anotacoes">Anotações</a><a href="#painel">Painel</a><a href="#base">Base completa</a><a href="#cobertura">Entregadores</a><a href="#roteiros">Roteiros</a>
  </nav>
 </div></header>
 
@@ -84,6 +84,25 @@ th{font-size:12.5px;color:var(--mut);font-weight:600}
 @media(max-width:600px){.funil .row{grid-template-columns:96px minmax(0,1fr) 48px;font-size:13px}}
 </style>
 <main class="wrap">
+<style>
+.passo{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.passo .n{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 17px Archivo,sans-serif;background:var(--mel);color:#17160f}
+.passo.ok .n{background:var(--grn);color:#fff}.passo h3{margin:0;font-size:17px}.passo p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.passo ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+@media(max-width:600px){.passo{grid-template-columns:36px minmax(0,1fr)}.passo .btn{grid-column:2}}
+</style>
+<section class="view" id="v-hoje">
+ <h2 id="hojeT" style="margin-bottom:4px">O dia de hoje</h2><p class="mut" style="margin-top:0">Faça na ordem. Cada passo fica verde quando estiver feito.</p>
+ <div id="passos"></div>
+</section>
+
+<section class="view" id="v-anotacoes">
+ <h2>Anotações de todas as empresas</h2><p class="mut" style="margin-top:-6px">Tudo o que foi registrado nas empresas da base e na prospecção, do mais novo para o mais antigo. Clique numa linha para abrir a empresa.</p>
+ <div class="filt"><input id="aq" type="search" placeholder="Buscar empresa ou palavra da anotação"><select id="aPer"><option value="1">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="9999">Tudo</option></select><select id="aQuem"></select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="aSoNota"> Só com anotação escrita</label></div>
+ <div id="aN" class="mut" style="margin-bottom:8px"></div>
+ <div class="scroll"><table id="aTab" class="stack"></table></div>
+</section>
+
 <section class="view" id="v-painel">
  <div class="kpis" id="kpis"></div>
  <div class="grid2">
@@ -385,6 +404,39 @@ function cobertura(){const l=cobList();const g={};l.forEach(r=>{(g[r.bairro||'SE
 function aviso(){const l=cobList().filter(r=>CRM[r.id]?.cob!=='avisado');const g={};l.forEach(r=>{(g[r.bairro||'Outros']??=[]).push(r.emp)});
  return '🐝 LOJAS VOLTANDO PRA BEE\nEssas empresas voltaram a chamar (ou vão testar esta semana). Quem roda perto fica online nos horários de pico que a chamada vai cair:\n\n'+Object.entries(g).map(([b,e])=>`📍 ${b}: ${e.join(', ')}`).join('\n')+'\n\nAceitou, coletou rápido e entregou bem = loja fica com a gente e tem corrida todo dia pra vocês. Bora!'}
 
+/* ---------- Hoje ---------- */
+function ontem(){const d=new Date();d.setDate(d.getDate()-1);return ymd(d)}
+function hojeV(){const hj=hoje(),H=allHist(),PH=Object.entries(PROS).flatMap(([id,p])=>(p.hist||[]).map(x=>({...x,pid:id})));
+ const dias=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];$('#hojeT').textContent=`Hoje, ${dias[new Date().getDay()]} ${brD(hj).slice(0,5)}${nomeEu?' — '+nomeEu:''}`;
+ const baseOk=REF>=ontem();
+ const ret=ALL.filter(r=>{const c=CRM[r.id];return c?.prox&&c.prox<=hj&&grupo(etapa(r))<3&&r.s0!=='big'});
+ const E=evs(),agH=E.filter(e=>e.data===hj).sort((a,b)=>(a.hora||'')<(b.hora||'')?-1:1),agAtr=E.filter(e=>e.data<hj);
+ const cHoje=H.filter(x=>x.t.slice(0,10)===hj&&x.r&&x.r!=='Atualização').length+PH.filter(x=>x.t.slice(0,10)===hj).length;
+ const novasHoje=Object.values(PROS).filter(p=>(p.criado||'').slice(0,10)===hj).length;
+ const ac=[];Object.entries(CRM).forEach(([id,c])=>(c.acoes||[]).forEach(a=>{if(!a.ok&&BY[id])ac.push(a)}));
+ const amanha=(()=>{const d=new Date();d.setDate(d.getDate()+1);return ymd(d)})();
+ const comeca=E.filter(e=>e.data===amanha).length+ALL.filter(r=>etapa(r)==='Teste combinado'&&CRM[r.id]?.cob!=='avisado').length;
+ const ent=ALL.filter(r=>r.s0!=='big'&&r.voltou&&!CRM[r.id]?.hist?.some(x=>x.r==='Voltou a chamar'));
+ const li=(l,f)=>l.length?'<ul>'+l.slice(0,6).map(f).join('')+(l.length>6?`<li>e mais ${l.length-6}</li>`:'')+'</ul>':'';
+ const P=[
+  [baseOk,'Subir o relatório do Power BI',baseOk?`Base de ${brD(REF)} já carregada.`:`A última base é de ${brD(REF)}. Puxe o relatório de hoje no Power BI e suba aqui.`,baseOk?'':'<button class="btn pri" data-go="upload">Subir relatório</button>'],
+  [!ret.length&&!agAtr.length,'Retornos marcados para hoje',ret.length||agAtr.length?`${ret.length} retorno(s) e ${agAtr.length} compromisso(s) atrasado(s). Ligue ou mande WhatsApp e registre o resultado.`:'Nenhum retorno pendente.',ret.length?'<a class="btn" href="#fila">Abrir retornos</a>':'',li(ret,r=>`<li>${esc(r.emp)} <span class="mut">(${esc(CRM[r.id].prox<hj?'atrasado desde '+brD(CRM[r.id].prox):'hoje')})</span></li>`)],
+  [cHoje>=40,'40 contatos novos da onda',`${cHoje} de 40 contatos registrados hoje. Manhã é para ligações e WhatsApp.`,'<a class="btn" href="#fila">Abrir fila do dia</a>',`<div class="bar" style="height:10px;margin-top:6px"><i style="width:${Math.min(100,cHoje/40*100)}%;background:${cHoje>=40?'var(--grn)':'var(--ink)'}"></i></div>`],
+  [!agH.length||agH.every(e=>(CRM[e.id]?.hist||[]).some(x=>x.t.slice(0,10)===hj)),'Visitas e reuniões de hoje',agH.length?`${agH.length} compromisso(s) hoje. Depois de cada visita, registre a devolutiva.`:'Nada marcado para hoje. Se sobrar tempo à tarde, use "Montar sugestão" na Agenda.','<a class="btn" href="#agenda">Abrir agenda</a>',li(agH,e=>`<li>${esc(e.hora||'--:--')} · ${esc(e.r.emp)} <span class="mut">(${esc(e.tipo)}, ${esc(e.r.bairro)})</span></li>`)],
+  [novasHoje>=10,'10 empresas novas na prospecção',`${novasHoje} de 10 cadastradas hoje.`,'<a class="btn" href="#prospeccao">Abrir prospecção</a>'],
+  [!ent.length,'Agradecer quem voltou a chamar',ent.length?`${ent.length} empresa(s) voltaram a chamar. Mande uma mensagem de agradecimento e registre "Voltou a chamar".`:'Ninguém novo voltou desde a última base.','',li(ent,r=>`<li data-id="${r.id}" style="cursor:pointer;text-decoration:underline">${esc(r.emp)}</li>`)],
+  [!comeca,'Entregadores para as lojas que começam',comeca?`${comeca} loja(s) começando ou em teste sem entregadores avisados. Combine os padrinhos com a Maria ou a Gigi.`:'Nenhuma loja esperando entregador.',comeca?'<a class="btn" href="#cobertura">Abrir entregadores</a>':''],
+  [!ac.length,'Medidas em aberto',ac.length?`${ac.length} medida(s) esperando alguém resolver.`:'Nenhuma medida em aberto.',ac.length?'<a class="btn" href="#agenda">Ver medidas</a>':'']];
+ $('#passos').innerHTML=P.map((p,i)=>`<div class="passo${p[0]?' ok':''}"><div class="n">${p[0]?'✓':i+1}</div><div><h3>${esc(p[1])}</h3><p>${esc(p[2])}</p>${p[4]||''}</div><div>${p[3]||''}</div></div>`).join('')}
+
+/* ---------- Anotações ---------- */
+function anotacoes(){const per=+$('#aPer').value,q=$('#aq').value.trim().toLowerCase(),quem=$('#aQuem').value,so=$('#aSoNota').checked;const lim=new Date();lim.setDate(lim.getDate()-per+1);const L=ymd(lim);
+ const all=[...Object.entries(CRM).flatMap(([id,c])=>(c.hist||[]).map(x=>({...x,id:+id,emp:BY[id]?.emp||('ID '+id),bairro:BY[id]?.bairro||''}))),...Object.entries(PROS).flatMap(([id,p])=>(p.hist||[]).map(x=>({...x,pid:id,emp:p.nome+' (prospecção)',bairro:p.bairro||'',e:x.e||p.etapa})))];
+ const ps=[...new Set(all.map(x=>x.u).filter(Boolean))];const cur=$('#aQuem').value;$('#aQuem').innerHTML='<option value="">Todas as pessoas</option>'+ps.map(u=>`<option${u===cur?' selected':''}>${esc(u)}</option>`).join('');
+ const l=all.filter(x=>x.t.slice(0,10)>=L&&(!quem||x.u===quem)&&(!so||x.n)&&(!q||(x.emp+' '+(x.n||'')+' '+(x.r||'')).toLowerCase().includes(q))).sort((a,b)=>a.t<b.t?1:-1);
+ $('#aN').textContent=`${fmt(l.length)} registro(s)`;
+ $('#aTab').innerHTML=l.length?'<thead><tr><th>Quando</th><th>Empresa</th><th>Resultado</th><th>Anotação</th><th>Quem</th></tr></thead><tbody>'+l.slice(0,300).map(x=>`<tr ${x.pid?`data-pid="${esc(x.pid)}"`:`data-id="${x.id}"`} style="cursor:pointer"><td class="num">${esc(new Date(x.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</td><td><b>${esc(x.emp)}</b><br><span class="mut" style="font-size:12.5px">${esc(x.bairro)}</span></td><td>${esc(x.r||'')}${x.e?`<br><span class="mut" style="font-size:12.5px">${esc(x.e)}</span>`:''}</td><td>${esc(x.n||'')}</td><td>${esc(x.u||'')}</td></tr>`).join('')+'</tbody>':'<tbody><tr><td class="mut">Nenhum registro nesse período.</td></tr></tbody>'}
+
 /* ---------- Prospecção ---------- */
 const PET=['Novo','Contato feito','Visita/reunião marcada','Proposta','Cadastrada na Bee','Primeira chamada','Perdida'];
 const PRES={'Não atendeu':'Novo','Conversou — interessado':'Contato feito','Marcou visita ou reunião':'Visita/reunião marcada','Visitei — quer proposta':'Proposta','Fez o cadastro':'Cadastrada na Bee','Sem interesse':'Perdida','Já usa outro e não quer trocar':'Perdida'};
@@ -562,15 +614,16 @@ $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
 /* ---------- Render ---------- */
 function stat(){$('#status').textContent=`Base de ${brD(REF)} · ${fmt(ALL.length)} cadastros${nomeEu?' · '+nomeEu:''}`;$('#ttl').textContent='Colmeia Comercial — Bee Teresina'}
 function render(){if(!ALL.length){if(nomeEu){$('#status').textContent='Banco vazio';let v=$('#vazio');if(!v){v=document.createElement('div');v.id='vazio';v.className='card';v.style.cssText='max-width:620px;margin:40px auto;text-align:center;padding:32px';v.innerHTML='<h2>Falta carregar a base de empresas</h2><p class="mut">Puxe no Power BI o relatório de empresas da franquia (o mesmo de 03/12) e suba aqui. Leva uns segundos. Depois disso o Ítalo sobe o relatório novo toda manhã.</p><button class="btn pri" id="vazioBtn">Escolher o arquivo .xlsx</button>';document.querySelector('main').prepend(v);$('#vazioBtn').onclick=()=>$('#file').click()}}return}
- $('#vazio')?.remove();window._ult=window._ult||Date.now();const v=(location.hash||'#painel').slice(1);
+ $('#vazio')?.remove();window._ult=window._ult||Date.now();const v=(location.hash||'#hoje').slice(1);
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v)); document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- if(v==='painel')painel();if(v==='fila')fila();if(v==='base')filtra();if(v==='cobertura')cobertura();if(v==='visitas')visitas();if(v==='agenda')agenda();if(v==='prospeccao')prospeccao();if(v==='roteiros')roteiros();stat()}
+ if(v==='painel')painel();if(v==='hoje')hojeV();if(v==='anotacoes')anotacoes();if(v==='fila')fila();if(v==='base')filtra();if(v==='cobertura')cobertura();if(v==='visitas')visitas();if(v==='agenda')agenda();if(v==='prospeccao')prospeccao();if(v==='roteiros')roteiros();stat()}
 addEventListener('hashchange',render);
 document.addEventListener('click',async e=>{
+ if(e.target.closest('[data-go=upload]')){$('#file').click();return}
  if(e.target.id==='sugOk'){confirmar();return}if(e.target.id==='sugNo'){SUG=[];agenda();return}
  const ac=e.target.closest('[data-acao]');if(ac&&db){const[id,i]=ac.dataset.acao.split('|');const old=CRM[id];if(old){const d={...old,acoes:old.acoes.map((a,k)=>k===+i?{...a,ok:true,feito:new Date().toISOString(),por:uid||''}:a)};try{await db.doc('crm/'+id).set(d);CRM[id]=d;agenda()}catch{toast('Não salvou')}}return}
  const pe=e.target.closest('[data-pev],[data-pid]');if(pe){pAbrir(pe.dataset.pev||pe.dataset.pid);return}
- const ev=e.target.closest('.ev[data-id]');if(ev){abrir(Number(ev.dataset.id));return}const b=e.target.closest('[data-id]');if(b&&(b.tagName==='BUTTON'||b.tagName==='TR')){abrir(Number(b.dataset.id));return}
+ const ev=e.target.closest('.ev[data-id]');if(ev){abrir(Number(ev.dataset.id));return}const b=e.target.closest('[data-id]');if(b&&(b.tagName==='BUTTON'||b.tagName==='TR'||b.tagName==='LI')){abrir(Number(b.dataset.id));return}
  const cb=e.target.closest('[data-cob]');if(cb&&db){const id=cb.dataset.cob;const old=CRM[id]||{etapa:etapa(BY[id]),hist:[]};const d={...old,cob:'avisado'};try{await db.doc('crm/'+id).set(d);CRM[id]=d;cobertura()}catch{toast('Não salvou')}}
  const rt=e.target.closest('[data-rot]');if(rt){try{await navigator.clipboard.writeText(ROT[rt.dataset.rot]);toast('Copiado')}catch{toast('Selecione o texto e copie')}}});
 $('#ondaSel').innerHTML=ONDAS.map(o=>`<option value="${o[0]}">${esc(o[1])}</option>`).join('');$('#ondaSel').addEventListener('change',fila);
@@ -647,6 +700,7 @@ $('#sfrm').addEventListener('submit',async e=>{if(e.submitter?.value!=='default'
  if(a.length<8){$('#sMsg').textContent='Use pelo menos 8 caracteres.';return}if(a!==b){$('#sMsg').textContent='As duas senhas estão diferentes.';return}
  $('#sOk').disabled=true;const{error}=await sb.rpc('com_definir_senha',{p_email:$('#sEmail').value,p_senha:a});$('#sOk').disabled=false;
  if(error){$('#sMsg').textContent='Não deu: '+error.message;return}$('#sSenha').value='';$('#sSenha2').value='';$('#sdlg').close();toast('Senha definida. Já pode entrar com ela.')});
+['#aq','#aPer','#aQuem','#aSoNota'].forEach(s=>$(s).addEventListener(s==='#aq'?'input':'change',anotacoes));
 $('#sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
 }
 </script></body></html>
